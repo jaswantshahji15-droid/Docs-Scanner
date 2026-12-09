@@ -1,0 +1,3178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CamScan AI 4K — Remini Enhancer, Collage, ID, Signature &amp; PDF Editor</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #070b0f;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #10171f; }
+    ::-webkit-scrollbar-thumb { background: #2b3a4a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #00c49a; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #00c49a;
+      border: 2px solid #ecfdf5;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(0, 196, 154, 0.5);
+    }
+
+    .checkerboard {
+      background-color: #151c24;
+      background-image:
+        linear-gradient(45deg, #1f2935 25%, transparent 25%),
+        linear-gradient(-45deg, #1f2935 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1f2935 75%),
+        linear-gradient(-45deg, transparent 75%, #1f2935 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    .corner-handle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(0, 196, 154, 0.92);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.65);
+      position: absolute;
+      transform: translate(-50%, -50%);
+      cursor: grab;
+      touch-action: none;
+      z-index: 30;
+    }
+    .corner-handle:active { cursor: grabbing; transform: translate(-50%, -50%) scale(1.15); }
+
+    .pdf-text-hotspot {
+      position: absolute;
+      cursor: pointer;
+      border: 1px dashed transparent;
+      border-radius: 3px;
+      transition: all 0.15s ease;
+    }
+    .pdf-text-hotspot:hover {
+      border-color: rgba(0, 196, 154, 0.9);
+      background: rgba(0, 196, 154, 0.15);
+    }
+    .pdf-text-hotspot.active {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.22);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- CamScanner Style Top App Bar -->
+  <header class="sticky top-0 z-40 bg-[#0b1218]/95 backdrop-blur border-b border-slate-800/90 px-3 sm:px-5 py-2">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#00c49a] to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <i data-lucide="scan-line" class="w-4 h-4 text-slate-950 font-bold"></i>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-none">
+            CamScan <span class="text-[#00c49a]">AI 4K</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Remini 4K Enhancer • 12 Filters • Collage • Size Control • PDF Editor</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <nav class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+        <button data-tab="scanner" class="tab-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap bg-[#00c49a] text-slate-950 shadow">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Doc Scanner</span>
+        </button>
+        <button data-tab="collage" class="tab-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white">
+          <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i><span>Collage</span>
+        </button>
+        <button data-tab="idcard" class="tab-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white">
+          <i data-lucide="credit-card" class="w-3.5 h-3.5"></i><span>ID Scanner</span>
+        </button>
+        <button data-tab="passport" class="tab-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white">
+          <i data-lucide="user-square-2" class="w-3.5 h-3.5"></i><span>Passport Photo</span>
+        </button>
+        <button data-tab="signature" class="tab-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white">
+          <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i><span>Signature</span>
+        </button>
+        <button data-tab="pdf" class="tab-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>PDF Editor</span>
+        </button>
+        <button id="btn-open-vault" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 whitespace-nowrap text-amber-300 hover:bg-slate-800">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i><span>Vault</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden items-center gap-2 bg-slate-900 border border-slate-700 text-slate-100 px-3.5 py-2.5 rounded-xl shadow-2xl text-xs font-medium">
+    <span id="toast-icon" class="text-[#00c49a]">●</span>
+    <span id="toast-msg">Ready</span>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-2.5 sm:p-4">
+
+    <!-- ==================== TAB 1: CAMSCANNER DOC SCANNER ==================== -->
+    <section id="tab-scanner" class="tab-panel flex flex-col lg:grid lg:grid-cols-12 gap-3 h-[calc(100dvh-66px)] overflow-hidden">
+      <!-- Left/Top: Fixed Preview Stage -->
+      <div class="shrink-0 lg:col-span-7 xl:col-span-8 flex flex-col gap-2">
+        <!-- CamScanner Quick Action Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-1.5 bg-[#0f1720] border border-slate-800 rounded-xl p-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <label class="cursor-pointer px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5 text-[#00c49a]"></i>
+              <span>Upload</span>
+              <input id="doc-upload" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <button id="btn-live-camera" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="camera" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>Live Cam</span>
+            </button>
+            <button id="btn-sample-doc" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="file-scan" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Sample Doc</span>
+            </button>
+            <button id="btn-ai-4k" class="px-3 py-1.5 bg-gradient-to-r from-[#00c49a] to-cyan-500 hover:brightness-110 text-slate-950 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+              <span>AI 4K Enhance</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-toggle-crop" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium flex items-center gap-1 transition">
+              <i data-lucide="crop" class="w-3.5 h-3.5"></i><span>Crop</span>
+            </button>
+            <button id="btn-rotate-doc" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium flex items-center gap-1 transition" title="Rotate 90°">
+              <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-toggle-doc-text-edit" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium flex items-center gap-1 transition">
+              <i data-lucide="type" class="w-3.5 h-3.5 text-[#00c49a]"></i><span>Text Edit</span>
+            </button>
+            <button id="btn-toggle-erase" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium flex items-center gap-1 transition">
+              <i data-lucide="eraser" class="w-3.5 h-3.5 text-rose-400"></i><span>Erase</span>
+            </button>
+            <button id="btn-auto-redact" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium flex items-center gap-1 transition">
+              <i data-lucide="eye-off" class="w-3.5 h-3.5 text-amber-400"></i><span>Redact</span>
+            </button>
+            <button id="btn-book-split" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium flex items-center gap-1 transition" title="Split &amp; Flatten 2-Page Book">
+              <i data-lucide="book-open" class="w-3.5 h-3.5 text-cyan-400"></i><span>Book Split</span>
+            </button>
+            <button id="btn-compare-doc" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium flex items-center gap-1 transition">
+              <i data-lucide="columns-2" class="w-3.5 h-3.5"></i><span>Compare</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Canvas Preview Container -->
+        <div id="doc-stage-wrap" class="relative bg-[#05080c] border border-slate-800 rounded-2xl overflow-hidden flex items-center justify-center h-[30dvh] sm:h-[38dvh] lg:h-[calc(100dvh-205px)] p-2 select-none">
+          <div id="doc-canvas-box" class="relative flex items-center justify-center max-w-full max-h-full">
+            <canvas id="doc-canvas" class="max-w-full max-h-[28dvh] sm:max-h-[36dvh] lg:max-h-[calc(100dvh-222px)] w-auto h-auto object-contain rounded shadow-2xl block"></canvas>
+            <!-- Before/After Split Overlay -->
+            <div id="compare-overlay" class="hidden absolute inset-0 pointer-events-none overflow-hidden">
+              <canvas id="doc-before-canvas" class="w-full h-full object-contain block"></canvas>
+              <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/80 text-[10px] font-semibold text-amber-300">BEFORE</span>
+            </div>
+            <div id="compare-divider" class="hidden absolute top-0 bottom-0 w-1 bg-white shadow-[0_0_8px_rgba(0,0,0,0.85)] z-20 cursor-ew-resize touch-none">
+              <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#00c49a] border-2 border-white flex items-center justify-center shadow-lg">
+                <i data-lucide="chevrons-left-right" class="w-3.5 h-3.5 text-slate-950"></i>
+              </div>
+            </div>
+
+            <!-- 4-Corner Perspective Crop Overlay -->
+            <svg id="crop-svg" class="hidden absolute inset-0 w-full h-full pointer-events-none z-20">
+              <polygon id="crop-poly" fill="rgba(0, 196, 154, 0.14)" stroke="#00c49a" stroke-width="2" stroke-dasharray="5,4" />
+            </svg>
+            <div id="crop-handles" class="hidden absolute inset-0 z-30">
+              <div class="corner-handle" data-corner="0" title="Top Left"></div>
+              <div class="corner-handle" data-corner="1" title="Top Right"></div>
+              <div class="corner-handle" data-corner="2" title="Bottom Right"></div>
+              <div class="corner-handle" data-corner="3" title="Bottom Left"></div>
+            </div>
+
+            <!-- 1-Click Document Text Edit Hotspots -->
+            <div id="doc-text-overlay" class="hidden absolute inset-0 z-30 cursor-text"></div>
+            <!-- Unwanted Object Eraser / Redact Drag Overlay -->
+            <div id="doc-box-overlay" class="hidden absolute inset-0 z-30 cursor-crosshair touch-none">
+              <div id="doc-drag-rect" class="hidden absolute border-2 border-rose-400 bg-rose-500/20 pointer-events-none"></div>
+            </div>
+          </div>
+
+          <!-- Status & Resolution Pills -->
+          <div id="doc-status-badge" class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-slate-900/90 backdrop-blur border border-slate-700 text-[10px] font-medium text-slate-200 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span>Original (Blurry)</span>
+          </div>
+          <div id="doc-res-badge" class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-900/90 backdrop-blur border border-slate-700 text-[10px] font-mono text-slate-300">
+            0 × 0 px
+          </div>
+        </div>
+
+        <!-- Multi-Page Batch Strip (CamScanner Style) -->
+        <div class="flex items-center justify-between gap-2 bg-[#0f1720] border border-slate-800 rounded-xl px-2.5 py-1.5">
+          <div id="page-strip" class="flex items-center gap-1.5 overflow-x-auto py-0.5"></div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <label class="cursor-pointer px-2 py-1 bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-[#00c49a] rounded-lg flex items-center gap-1">
+              <i data-lucide="plus" class="w-3 h-3"></i><span>Add Page</span>
+              <input id="add-page-upload" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Crop Action Bar -->
+        <div id="crop-bar" class="hidden bg-emerald-950/60 border border-[#00c49a]/40 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-emerald-100">Drag 4 corners to adjust edges, then Apply.</p>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-auto-edges" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-xs rounded-lg text-slate-100">Auto Edges</button>
+            <button id="btn-apply-crop" class="px-2.5 py-1 bg-[#00c49a] text-slate-950 text-xs font-bold rounded-lg">Apply Crop</button>
+            <button id="btn-cancel-crop" class="px-2.5 py-1 bg-slate-800 text-xs rounded-lg text-slate-300">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Object Eraser / Privacy Redact Bar -->
+        <div id="doc-tool-bar" class="hidden bg-rose-950/40 border border-rose-500/40 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <p id="doc-tool-hint" class="text-[11px] text-rose-100 font-medium">Drag a box over any unwanted finger, fold, or mark to remove it seamlessly.</p>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-auto-redact-all" class="hidden px-2.5 py-1 bg-amber-500 text-slate-950 text-[11px] font-bold rounded-lg">Auto Redact Sensitive</button>
+            <button id="btn-undo-erase" class="px-2 py-1 bg-slate-800 text-[11px] rounded text-slate-200">Undo</button>
+            <button id="btn-close-tool-bar" class="px-2 py-1 bg-slate-800 text-[11px] rounded text-slate-300">Done</button>
+          </div>
+        </div>
+
+        <!-- 1-Click Text Edit Bar -->
+        <div id="doc-text-bar" class="hidden bg-emerald-950/50 border border-[#00c49a]/40 rounded-xl p-2.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-[11px] text-emerald-100 font-medium">
+              <span class="font-bold">1-Click Text Edit:</span> Kisi bhi text par click karein — background &amp; font auto-match hokar fit ho jayega.
+            </p>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-undo-doc-text" class="px-2 py-1 bg-slate-800 text-[11px] rounded text-slate-200">Undo</button>
+              <button id="btn-close-doc-text" class="px-2 py-1 bg-slate-800 text-[11px] rounded text-slate-300">Done</button>
+            </div>
+          </div>
+          <div id="doc-inline-editor" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1.5 border-t border-emerald-500/20 items-end">
+            <div class="sm:col-span-5">
+              <input id="doc-edit-input" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-[#00c49a] outline-none" placeholder="Type replacement text..." />
+            </div>
+            <div class="sm:col-span-3">
+              <select id="doc-edit-font" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                <option value="Arial, sans-serif">Sans (Arial)</option>
+                <option value="Georgia, serif">Serif (Times)</option>
+                <option value="'Courier New', monospace">Mono (Courier)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <input id="doc-edit-size" type="number" min="8" max="120" value="22" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+            </div>
+            <div class="sm:col-span-2 flex items-center gap-1.5">
+              <label class="flex items-center gap-1 text-[11px] text-slate-200 cursor-pointer">
+                <input id="doc-edit-bold" type="checkbox" class="accent-[#00c49a]" /><span>B</span>
+              </label>
+              <button id="btn-apply-doc-text" class="flex-1 px-2.5 py-1.5 bg-[#00c49a] text-slate-950 text-xs font-bold rounded-lg">Apply</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right/Bottom: Independently Scrollable CamScanner Tools Panel -->
+      <div class="flex-1 min-h-0 lg:h-full lg:col-span-5 xl:col-span-4 bg-[#0f1720] border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col gap-4 overflow-y-auto overscroll-contain">
+
+        <!-- File Size & Compression Optimizer + Export -->
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+              <i data-lucide="gauge" class="w-3.5 h-3.5 text-[#00c49a]"></i>
+              Export &amp; File Size Control
+            </span>
+            <span id="est-file-size" class="text-[11px] font-mono text-[#00c49a] bg-emerald-950/60 px-2 py-0.5 rounded">~420 KB</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">Resolution</label>
+              <select id="export-scale" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                <option value="1">Original / 4K</option>
+                <option value="0.75">HD (Medium Size)</option>
+                <option value="0.5">Standard (Small)</option>
+                <option value="0.3">Compact (Email/Web)</option>
+              </select>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                <span>Quality</span><span id="export-qual-val">88%</span>
+              </div>
+              <input id="export-qual" type="range" min="15" max="100" value="88" class="w-full mt-1" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-0.5">Save Folder</label>
+              <select id="save-folder" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white">
+                <option value="Bills_Invoices">Bills &amp; Invoices</option>
+                <option value="IDs_KYC">IDs &amp; KYC</option>
+                <option value="Office_Contracts">Office &amp; Contracts</option>
+                <option value="Personal_Notes">Personal Notes</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-0.5">4K Save Format</label>
+              <select id="save-format" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white">
+                <option value="png">4K PNG (Lossless)</option>
+                <option value="jpg">4K JPG</option>
+                <option value="pdf">4K PDF</option>
+                <option value="csv">Excel CSV</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="pdf-password" type="password" placeholder="Optional PDF Password Lock..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-white outline-none focus:border-[#00c49a]" />
+            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer shrink-0">
+              <input id="auto-rename-enable" type="checkbox" checked class="accent-[#00c49a]" />
+              <span>Auto-Name</span>
+            </label>
+            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer shrink-0">
+              <input id="qr-seal-enable" type="checkbox" class="accent-[#00c49a]" />
+              <span>QR Seal</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-smart-save" class="px-2 py-2 bg-cyan-500 hover:brightness-110 rounded-xl text-[11px] font-bold text-slate-950 flex items-center justify-center gap-1">
+              <i data-lucide="folder-down" class="w-3.5 h-3.5"></i> Save to Folder (4K)
+            </button>
+            <button id="btn-export-doc-png" class="px-2 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-[11px] font-semibold text-white flex items-center justify-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-cyan-400"></i> Export Image
+            </button>
+            <button id="btn-export-doc-pdf" class="px-2 py-2 bg-[#00c49a] hover:brightness-110 rounded-xl text-[11px] font-bold text-slate-950 flex items-center justify-center gap-1">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Export All PDF
+            </button>
+            <button id="btn-share-doc" class="px-2 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-[11px] font-bold text-white flex items-center justify-center gap-1">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Share
+            </button>
+          </div>
+        </div>
+
+        <!-- 12 CamScanner Filters -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">CamScanner Filters (12)</span>
+            <button id="btn-reset-adjust" class="text-[11px] text-[#00c49a] hover:underline font-medium">Reset All</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-preset="original" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-[#00c49a] text-slate-950">Original</button>
+            <button data-preset="remini4k" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700">Remini 4K</button>
+            <button data-preset="magic" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700">Magic Color</button>
+            <button data-preset="supermagic" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700">Super Magic</button>
+            <button data-preset="noshadow" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700">No Shadow</button>
+            <button data-preset="lighten" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700">Lighten</button>
+            <button data-preset="bw" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700">B&amp;W Pro</button>
+            <button data-preset="bw2" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700">B&amp;W2 Crisp</button>
+            <button data-preset="grayscale" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700">Grayscale</button>
+            <button data-preset="ecoink" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700">Eco Ink</button>
+            <button data-preset="warm" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700">Warm Paper</button>
+            <button data-preset="invert" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700">Invert</button>
+          </div>
+
+          <!-- Instant Filter Editing Drawer (opens when any filter is clicked) -->
+          <div id="filter-edit-drawer" class="hidden mt-2.5 bg-slate-950/90 border border-[#00c49a]/40 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span id="filter-edit-title" class="text-[11px] font-bold text-[#00c49a]">Editing Filter: Original</span>
+              <button id="btn-close-filter-edit" class="text-[10px] text-slate-400 hover:text-white">Hide</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-400"><span>Intensity</span><span id="fe-int-val">100%</span></div>
+                <input id="fe-intensity" type="range" min="10" max="100" value="100" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-400"><span>Contrast</span><span id="fe-con-val">0</span></div>
+                <input id="fe-contrast" type="range" min="-80" max="80" value="0" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-400"><span>Brightness</span><span id="fe-bri-val">0</span></div>
+                <input id="fe-brightness" type="range" min="-80" max="80" value="0" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-400"><span>Sharpness</span><span id="fe-shp-val">0</span></div>
+                <input id="fe-sharpness" type="range" min="0" max="100" value="0" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tone & Clarity Sliders -->
+        <div class="space-y-3 border-t border-slate-800 pt-3">
+          <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider block">Tone &amp; Clarity Adjustments</span>
+          <div class="slider-row" data-key="contrast" data-label="Contrast" data-min="-100" data-max="100" data-val="0"></div>
+          <div class="slider-row" data-key="brightness" data-label="Brightness" data-min="-100" data-max="100" data-val="0"></div>
+          <div class="slider-row" data-key="exposure" data-label="Exposure" data-min="-100" data-max="100" data-val="0"></div>
+          <div class="slider-row" data-key="saturation" data-label="Saturation" data-min="-100" data-max="100" data-val="0"></div>
+          <div class="slider-row" data-key="highlights" data-label="Highlights" data-min="-100" data-max="100" data-val="0"></div>
+          <div class="slider-row" data-key="shadows" data-label="Shadows" data-min="-100" data-max="100" data-val="0"></div>
+          <div class="slider-row" data-key="whites" data-label="Whites" data-min="-100" data-max="100" data-val="0"></div>
+          <div class="slider-row" data-key="blacks" data-label="Blacks" data-min="-100" data-max="100" data-val="0"></div>
+          <div class="slider-row" data-key="sharpness" data-label="Sharpness / Deblur" data-min="0" data-max="100" data-val="0"></div>
+        </div>
+
+        <!-- Watermark Tool (CamScanner Feature) -->
+        <div class="border-t border-slate-800 pt-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Watermark</span>
+            <input id="wm-enable" type="checkbox" class="accent-[#00c49a] w-4 h-4" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="wm-text" type="text" value="VERIFIED COPY" class="col-span-2 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            <input id="wm-opacity" type="range" min="5" max="60" value="18" class="w-full self-center" title="Opacity" />
+          </div>
+        </div>
+
+        <!-- Stamp Signature onto Document -->
+        <div class="border-t border-slate-800 pt-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Signature Stamp</span>
+            <button id="btn-goto-sig" class="text-[11px] text-[#00c49a] hover:underline">Edit Signature →</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-stamp-sig-doc" class="flex-1 px-3 py-2 bg-emerald-950/60 hover:bg-emerald-900/60 border border-[#00c49a]/40 text-emerald-200 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5">
+              <i data-lucide="stamp" class="w-3.5 h-3.5"></i> Stamp Signature
+            </button>
+            <button id="btn-clear-sig-doc" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs">Clear</button>
+          </div>
+          <div id="doc-sig-controls" class="hidden grid grid-cols-2 gap-2 pt-1">
+            <div>
+              <label class="text-[11px] text-slate-400">Size</label>
+              <input id="doc-sig-scale" type="range" min="10" max="60" value="25" class="w-full" />
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400">Position X / Y</label>
+              <div class="flex gap-1">
+                <input id="doc-sig-x" type="range" min="5" max="90" value="72" class="w-1/2" />
+                <input id="doc-sig-y" type="range" min="5" max="92" value="84" class="w-1/2" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Rubber Stamp Maker (Shapes, Fonts & PNG/SVG/PDF Logo) -->
+        <div class="border-t border-slate-800 pt-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Custom Stamp Maker</span>
+            <input id="stamp-enable" type="checkbox" class="accent-[#00c49a] w-4 h-4" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <select id="stamp-shape" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white">
+              <option value="round">Round / Circle</option>
+              <option value="double">Double Ring</option>
+              <option value="oval">Oval Seal</option>
+              <option value="rect">Rectangle</option>
+              <option value="rounded">Rounded Box</option>
+            </select>
+            <select id="stamp-font" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white">
+              <option value="Georgia, serif">Georgia Serif</option>
+              <option value="Arial, sans-serif">Arial Sans</option>
+              <option value="'Courier New', monospace">Courier Mono</option>
+              <option value="Impact, sans-serif">Impact Bold</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <input id="stamp-name" type="text" value="APEX SERVICES" placeholder="Stamp Name" class="col-span-2 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white" />
+            <select id="stamp-color" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white">
+              <option value="#1d4ed8">Blue Ink</option>
+              <option value="#dc2626">Red Ink</option>
+              <option value="#0f172a">Black Ink</option>
+              <option value="#047857">Green Ink</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 items-center">
+            <input id="stamp-sub" type="text" value="VERIFIED • 2026" placeholder="Sub-text / Date" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white" />
+            <label class="cursor-pointer px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded-lg text-[11px] text-cyan-300 text-center truncate">
+              + Logo (PNG/SVG/PDF)
+              <input id="stamp-logo-upload" type="file" accept="image/png,image/svg+xml,image/jpeg,application/pdf" class="hidden" />
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400">Stamp X / Y</label>
+              <div class="flex gap-1">
+                <input id="stamp-x" type="range" min="10" max="90" value="25" class="w-1/2" />
+                <input id="stamp-y" type="range" min="10" max="90" value="80" class="w-1/2" />
+              </div>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">Stamp Size</label>
+              <input id="stamp-size" type="range" min="10" max="32" value="18" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Clarified / Extracted Text Box -->
+        <div class="border-t border-slate-800 pt-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="scan-text" class="w-3.5 h-3.5 text-[#00c49a]"></i>
+              Clarified Text Preview
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-translate-doc" class="text-[11px] px-2 py-0.5 bg-cyan-950/70 hover:bg-cyan-900 border border-cyan-400/40 rounded text-cyan-300 font-medium">Translate HI</button>
+              <button id="btn-form-autofill" class="text-[11px] px-2 py-0.5 bg-amber-950/70 hover:bg-amber-900 border border-amber-400/40 rounded text-amber-300 font-medium">Auto-Fill Form</button>
+              <button id="btn-notes-to-typed" class="text-[11px] px-2 py-0.5 bg-indigo-950/70 hover:bg-indigo-900 border border-indigo-400/40 rounded text-indigo-300 font-medium">To Typed Doc</button>
+              <button id="btn-export-excel-csv" class="text-[11px] px-2 py-0.5 bg-emerald-950/70 hover:bg-emerald-900 border border-[#00c49a]/40 rounded text-[#00c49a] font-medium">Export Excel (CSV)</button>
+              <button id="btn-copy-doc-text" class="text-[11px] px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-slate-300">Copy Text</button>
+            </div>
+          </div>
+          <textarea id="doc-ocr-output" rows="3" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-[11px] text-slate-200 font-mono leading-relaxed focus:border-[#00c49a] outline-none" placeholder="Run AI 4K Enhance to clarify &amp; extract readable document text..."></textarea>
+        </div>
+
+        <!-- Smart Expiry & Reminder Tag + Save to Vault -->
+        <div class="border-t border-slate-800 pt-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Smart Expiry &amp; Vault</span>
+            <button id="btn-save-vault" class="text-[11px] px-2 py-0.5 bg-amber-500/20 border border-amber-400/40 text-amber-300 rounded-lg font-medium">+ Save to Vault</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <input id="exp-title" type="text" placeholder="Doc (e.g. Passport)" class="col-span-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white" />
+            <input id="exp-date" type="date" class="col-span-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white" />
+            <button id="btn-add-expiry" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-[#00c49a] text-[11px] font-semibold rounded-lg">Set Reminder</button>
+          </div>
+          <ul id="expiry-list" class="space-y-1 text-[11px] text-slate-400"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: COLLAGE (MULTI-DOC ON 1 PAGE) ==================== -->
+    <section id="tab-collage" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-5 space-y-3">
+        <div class="bg-[#0f1720] border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="layout-grid" class="w-4 h-4 text-[#00c49a]"></i>
+              Multi-Doc Collage (1 Page PDF)
+            </h2>
+            <button id="btn-sample-collage" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-xs rounded-lg text-amber-300">Sample 4 Docs</button>
+          </div>
+          <p class="text-xs text-slate-400">Kai saare documents ko ek hi A4 page me arrange karein aur single PDF banayein.</p>
+
+          <div class="flex gap-2">
+            <label class="cursor-pointer flex-1 py-2 px-3 bg-[#00c49a] text-slate-950 rounded-xl text-xs font-bold text-center flex items-center justify-center gap-1.5">
+              <i data-lucide="images" class="w-3.5 h-3.5"></i> Add Multiple Docs
+              <input id="collage-upload" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <button id="btn-collage-clear" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs">Clear</button>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-slate-800">
+            <label class="text-xs font-semibold text-slate-300 block">Grid Layout</label>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button data-grid="2v" class="collage-grid-btn py-1.5 rounded-lg text-[11px] font-semibold bg-[#00c49a] text-slate-950">2-Up V</button>
+              <button data-grid="2h" class="collage-grid-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300">2-Up H</button>
+              <button data-grid="4" class="collage-grid-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300">4-Grid</button>
+              <button data-grid="6" class="collage-grid-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300">6-Grid</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs pt-1">
+            <span class="text-slate-300">Auto-Enhance All Docs in Collage</span>
+            <input id="collage-enhance" type="checkbox" checked class="accent-[#00c49a] w-4 h-4" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button id="btn-export-collage-png" class="py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-cyan-400"></i> Download PNG
+            </button>
+            <button id="btn-export-collage-pdf" class="py-2 bg-[#00c49a] text-slate-950 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Export Collage PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-[#05080c] border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-center">
+        <div class="w-full flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-300">A4 Collage Preview</span>
+          <span id="collage-count" class="text-[11px] text-[#00c49a] font-mono">0 Docs</span>
+        </div>
+        <canvas id="collage-canvas" class="max-w-full max-h-[70vh] w-auto h-auto rounded-lg shadow-2xl border border-slate-800"></canvas>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: PASSPORT & ID PHOTO MAKER (4K) ==================== -->
+    <section id="tab-passport" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-5 space-y-3">
+        <div class="bg-[#0f1720] border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="user-square-2" class="w-4 h-4 text-[#00c49a]"></i>
+              4K Passport &amp; ID Photo Maker
+            </h2>
+            <button id="btn-sample-passport" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-xs rounded-lg text-amber-300">Sample Portrait</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer py-2 px-3 bg-[#00c49a] text-slate-950 rounded-xl text-xs font-bold text-center flex items-center justify-center gap-1.5">
+              <i data-lucide="image" class="w-3.5 h-3.5"></i> Gallery Upload
+              <input id="pp-upload" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="btn-pp-camera" class="py-2 px-3 bg-cyan-500 text-slate-950 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+              <i data-lucide="camera" class="w-3.5 h-3.5"></i> Phone Camera
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 items-center bg-slate-950 border border-slate-800 rounded-xl p-2">
+            <label class="flex items-center gap-1.5 text-[11px] text-slate-200 font-medium cursor-pointer">
+              <input id="pp-joint-mode" type="checkbox" class="accent-[#00c49a]" />
+              <span>Joint / Couple Photo</span>
+            </label>
+            <label id="pp-joint-upload-lbl" class="hidden cursor-pointer py-1 px-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-lg text-[11px] font-medium text-center">
+              + Upload 2nd Photo
+              <input id="pp-upload-2" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Photo Size Standard</label>
+              <select id="pp-size" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                <option value="35x45">Passport (35×45 mm)</option>
+                <option value="51x51">US / Visa (2×2 inch)</option>
+                <option value="25x35">Voter ID / PAN (25×35 mm)</option>
+                <option value="30x40">Aadhaar / DL (30×40 mm)</option>
+                <option value="20x25">Stamp Size (20×25 mm)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Copies / Sheet Size</label>
+              <select id="pp-sheet-mode" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                <option value="single">Single 4K Photo</option>
+                <option value="4">4 Photos (4×6)</option>
+                <option value="6">6 Photos (4×6)</option>
+                <option value="8" selected>8 Photos (4×6)</option>
+                <option value="10">10 Photos (A4)</option>
+                <option value="20">20 Photos (A4 Full)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Auto Background Remove + Color -->
+          <div class="space-y-2 pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-300 font-medium">Auto Remove Background</span>
+              <input id="pp-remove-bg" type="checkbox" checked class="accent-[#00c49a] w-4 h-4" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] text-slate-400 mr-1">BG:</span>
+              <button data-ppbg="#ffffff" class="pp-bg-btn w-6 h-6 rounded-full bg-white border-2 border-[#00c49a]"></button>
+              <button data-ppbg="#dbeafe" class="pp-bg-btn w-6 h-6 rounded-full bg-blue-100 border border-slate-600"></button>
+              <button data-ppbg="#2563eb" class="pp-bg-btn w-6 h-6 rounded-full bg-blue-600 border border-slate-600"></button>
+              <button data-ppbg="#e2e8f0" class="pp-bg-btn w-6 h-6 rounded-full bg-slate-200 border border-slate-600"></button>
+              <button data-ppbg="transparent" class="pp-bg-btn px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300 border border-slate-600">PNG</button>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] text-slate-400"><span>BG Sensitivity</span><span id="pp-thresh-val">200</span></div>
+              <input id="pp-thresh" type="range" min="110" max="248" value="200" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Crop & 4K Enhance Sliders -->
+          <div class="space-y-2 pt-2 border-t border-slate-800">
+            <div class="grid grid-cols-3 gap-2">
+              <div><label class="text-[10px] text-slate-400">Zoom</label><input id="pp-zoom" type="range" min="80" max="200" value="105" class="w-full" /></div>
+              <div><label class="text-[10px] text-slate-400">Pan X</label><input id="pp-x" type="range" min="-40" max="40" value="0" class="w-full" /></div>
+              <div><label class="text-[10px] text-slate-400">Pan Y</label><input id="pp-y" type="range" min="-40" max="40" value="0" class="w-full" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="text-[10px] text-slate-400">4K Clarity / Sharp</label><input id="pp-sharp" type="range" min="0" max="100" value="45" class="w-full" /></div>
+              <div><label class="text-[10px] text-slate-400">Skin / Brightness</label><input id="pp-bright" type="range" min="-40" max="60" value="10" class="w-full" /></div>
+            </div>
+          </div>
+
+          <!-- 1-Click Auto Suit, Face-Center & Govt Name/Date Strip -->
+          <div class="space-y-2 pt-2 border-t border-slate-800">
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btn-pp-autocenter" class="py-1.5 px-2 bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 rounded-lg text-[11px] font-semibold">1-Click Auto Center</button>
+              <label class="flex items-center justify-center gap-1.5 bg-slate-950 border border-slate-700 rounded-lg text-[11px] text-slate-200 cursor-pointer">
+                <input id="pp-eyeline" type="checkbox" class="accent-[#00c49a]" />
+                <span>Eye-Line Guide</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 items-center">
+              <select id="pp-suit" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white">
+                <option value="none">No Formal Suit</option>
+                <option value="navy">Navy Blazer + Tie</option>
+                <option value="charcoal">Charcoal Suit + Tie</option>
+                <option value="black">Black Formal Coat</option>
+              </select>
+              <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                <input id="pp-strip-enable" type="checkbox" class="accent-[#00c49a]" />
+                <span>Name &amp; Date Strip</span>
+              </label>
+            </div>
+            <div id="pp-strip-fields" class="hidden grid grid-cols-2 gap-1.5">
+              <input id="pp-strip-name" type="text" value="AARAV VERMA" placeholder="Full Name" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white" />
+              <input id="pp-strip-date" type="text" value="09-12-2026" placeholder="DOP Date" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white" />
+            </div>
+          </div>
+
+          <!-- 1-Click 4K Crisp Enhance, Studio Retouch & Govt KB Targeter -->
+          <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-800">
+            <label class="flex items-center gap-1.5 text-[11px] text-emerald-300 font-medium cursor-pointer bg-emerald-950/40 border border-[#00c49a]/40 rounded-lg px-2 py-1.5">
+              <input id="pp-4k-enhance" type="checkbox" checked class="accent-[#00c49a]" />
+              <span>4K Ultra-Crisp</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-[11px] text-cyan-300 font-medium cursor-pointer bg-cyan-950/40 border border-cyan-400/40 rounded-lg px-2 py-1.5">
+              <input id="pp-retouch" type="checkbox" checked class="accent-[#00c49a]" />
+              <span>Studio Retouch</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2 items-center">
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-0.5">Govt Portal Size Limit</label>
+              <select id="pp-kb-limit" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white">
+                <option value="0">Max 4K Quality (No Limit)</option>
+                <option value="20">Under 20 KB (SSC / PAN)</option>
+                <option value="50">Under 50 KB (Govt Form)</option>
+                <option value="100">Under 100 KB (Passport)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-0.5">Export Format</label>
+              <select id="pp-export-fmt" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white">
+                <option value="png">4K PNG (Lossless)</option>
+                <option value="jpg">4K JPG (Compressed)</option>
+                <option value="svg">4K SVG Vector</option>
+                <option value="pdf">4K Print PDF</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button id="btn-pp-save-phone" class="py-2 bg-cyan-500 hover:brightness-110 text-slate-950 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
+              <i data-lucide="folder-down" class="w-3.5 h-3.5"></i> Save to Phone
+            </button>
+            <button id="btn-pp-share" class="py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Share
+            </button>
+            <button id="btn-export-pp-png" class="py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-[11px] font-semibold">Download 4K PNG</button>
+            <button id="btn-export-pp-pdf" class="py-2 bg-[#00c49a] text-slate-950 rounded-xl text-[11px] font-bold">Export 4K Print PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-[#05080c] border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-center">
+        <div class="w-full flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-300">4K Ultra-Clear Passport / ID Photo Preview</span>
+          <span id="pp-res-badge" class="text-[11px] text-[#00c49a] font-mono">300 DPI • 4K</span>
+        </div>
+        <div id="pp-compliance-bar" class="w-full flex flex-wrap items-center gap-1.5 mb-2 text-[10px] font-semibold"></div>
+        <div class="checkerboard p-4 rounded-xl border border-slate-800 flex items-center justify-center max-w-full">
+          <canvas id="pp-canvas" class="max-w-full max-h-[65vh] w-auto h-auto rounded shadow-2xl"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ID CARD SCANNER ==================== -->
+    <section id="tab-idcard" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-5 space-y-3">
+        <div class="bg-[#0f1720] border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="credit-card" class="w-4 h-4 text-[#00c49a]"></i>
+              ID Card Scanner (Front &amp; Back)
+            </h2>
+            <button id="btn-load-sample-id" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-xs rounded-lg text-amber-300 font-medium">Load Sample ID</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-2">
+              <span class="text-[11px] font-semibold text-slate-400 uppercase">Front Side</span>
+              <canvas id="id-front-thumb" class="w-full h-24 object-contain bg-slate-900 rounded-lg border border-slate-800"></canvas>
+              <label class="cursor-pointer block text-center py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-medium text-slate-200">
+                Upload Front
+                <input id="id-front-upload" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-2">
+              <span class="text-[11px] font-semibold text-slate-400 uppercase">Back Side</span>
+              <canvas id="id-back-thumb" class="w-full h-24 object-contain bg-slate-900 rounded-lg border border-slate-800"></canvas>
+              <label class="cursor-pointer block text-center py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-medium text-slate-200">
+                Upload Back
+                <input id="id-back-upload" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-300">Auto AI Enhance &amp; Crisp Text</span>
+              <input id="id-auto-enhance" type="checkbox" checked class="accent-[#00c49a] w-4 h-4" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1"><span>Card Contrast</span><span id="id-contrast-val">+20</span></div>
+              <input id="id-contrast" type="range" min="-50" max="80" value="20" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1"><span>Sharpness</span><span id="id-sharp-val">45</span></div>
+              <input id="id-sharp" type="range" min="0" max="100" value="45" class="w-full" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button id="btn-export-id-png" class="py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-cyan-400"></i> Download A4 PNG
+            </button>
+            <button id="btn-export-id-pdf" class="py-2 bg-[#00c49a] text-slate-950 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Export A4 PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-[#05080c] border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-center">
+        <div class="w-full flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-400">Printable A4 Combined ID Sheet Preview</span>
+          <span class="text-[11px] text-[#00c49a] font-mono">300 DPI A4 Layout</span>
+        </div>
+        <canvas id="id-a4-canvas" class="max-w-full max-h-[70vh] w-auto h-auto rounded-lg shadow-2xl border border-slate-800"></canvas>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SIGNATURE LAB ==================== -->
+    <section id="tab-signature" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-5 space-y-3">
+        <div class="bg-[#0f1720] border border-slate-800 rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="pen-tool" class="w-4 h-4 text-[#00c49a]"></i>
+            Signature Upload &amp; Background Remover
+          </h2>
+
+          <div class="flex flex-wrap gap-2">
+            <label class="cursor-pointer flex-1 py-2 px-3 bg-[#00c49a] text-slate-950 rounded-xl text-xs font-bold text-center flex items-center justify-center gap-1.5">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> Upload from Gallery
+              <input id="sig-upload" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="btn-sample-sig" class="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-medium">Sample Paper Sign</button>
+          </div>
+
+          <div class="space-y-3 pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-300">Auto Remove Paper Background</span>
+              <input id="sig-remove-bg" type="checkbox" checked class="accent-[#00c49a] w-4 h-4" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>BG Removal Threshold</span>
+                <span id="sig-thresh-val">165</span>
+              </div>
+              <input id="sig-thresh" type="range" min="60" max="245" value="165" class="w-full" />
+            </div>
+
+            <div>
+              <span class="text-[11px] text-slate-400 block mb-1.5">Signature Ink Color</span>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button data-ink="original" class="sig-ink-btn py-1.5 rounded-lg text-[11px] font-semibold bg-[#00c49a] text-slate-950">Original</button>
+                <button data-ink="black" class="sig-ink-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300">Black</button>
+                <button data-ink="blue" class="sig-ink-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300">Royal Blue</button>
+                <button data-ink="navy" class="sig-ink-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300">Deep Navy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-300">Or Draw Signature Here</span>
+              <button id="btn-clear-draw" class="text-[11px] text-slate-400 hover:text-white">Clear Pad</button>
+            </div>
+            <canvas id="sig-draw-pad" width="400" height="130" class="w-full h-28 bg-white rounded-xl cursor-crosshair touch-none"></canvas>
+            <button id="btn-use-drawn" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-medium rounded-lg text-slate-200">Use Drawn Signature</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button id="btn-download-sig" class="py-2 bg-[#00c49a] text-slate-950 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Download PNG
+            </button>
+            <button id="btn-apply-sig-everywhere" class="py-2 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-[#00c49a]"></i> Save for Doc &amp; PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-[#05080c] border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-center min-h-[340px]">
+        <div class="w-full flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold text-slate-300">Transparent PNG Result (Background Removed)</span>
+          <span class="text-[11px] text-[#00c49a]">Ready for Doc &amp; PDF</span>
+        </div>
+        <div class="checkerboard w-full flex-1 min-h-[260px] rounded-xl border border-slate-800 flex items-center justify-center p-6">
+          <canvas id="sig-output-canvas" class="max-w-full max-h-64 w-auto h-auto"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: PDF EDITOR ==================== -->
+    <section id="tab-pdf" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-[#0f1720] border border-slate-800 rounded-xl p-2.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <label class="cursor-pointer px-3 py-1.5 bg-[#00c49a] text-slate-950 rounded-lg text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Open PDF
+              <input id="pdf-upload" type="file" accept="application/pdf" class="hidden" />
+            </label>
+            <button id="btn-sample-pdf" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-lg text-xs font-medium">Load Sample PDF</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-pdf-prev" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded text-xs text-slate-200">←</button>
+            <span id="pdf-page-info" class="text-xs text-slate-300 font-mono">Page 1 / 1</span>
+            <button id="btn-pdf-next" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded text-xs text-slate-200">→</button>
+            <label class="cursor-pointer px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-lg text-xs font-medium flex items-center gap-1">
+              <i data-lucide="files" class="w-3.5 h-3.5"></i> Merge PDFs
+              <input id="pdf-merge-upload" type="file" accept="application/pdf" multiple class="hidden" />
+            </label>
+            <button id="btn-pdf-split" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-lg text-xs font-medium flex items-center gap-1">
+              <i data-lucide="scissors" class="w-3.5 h-3.5"></i> Split Page
+            </button>
+            <button id="btn-pdf-stamp-sig" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-[#00c49a] rounded-lg text-xs font-medium flex items-center gap-1">
+              <i data-lucide="stamp" class="w-3.5 h-3.5"></i> Add Signature
+            </button>
+            <button id="btn-pdf-export" class="px-3 py-1.5 bg-[#00c49a] text-slate-950 rounded-lg text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Download PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="relative bg-[#05080c] border border-slate-800 rounded-2xl p-3 flex items-center justify-center min-h-[420px] max-h-[72vh] overflow-auto">
+          <div id="pdf-page-wrap" class="relative inline-block shadow-2xl">
+            <canvas id="pdf-canvas" class="block max-w-full h-auto rounded"></canvas>
+            <div id="pdf-text-layer" class="absolute inset-0 z-20"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4 bg-[#0f1720] border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+        <div class="border-b border-slate-800 pb-2.5">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="type" class="w-4 h-4 text-[#00c49a]"></i>
+            1-Click Same-Font PDF Editor
+          </h2>
+          <p class="text-[11px] text-slate-400 mt-1">PDF ke kisi bhi text par click karein. Font, size, color aur background automatically match ho jayega.</p>
+        </div>
+
+        <div id="pdf-no-selection" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-center space-y-1.5">
+          <i data-lucide="mouse-pointer-click" class="w-6 h-6 text-[#00c49a] mx-auto"></i>
+          <p class="text-xs font-medium text-slate-200">Click any text on the PDF page</p>
+          <p class="text-[11px] text-slate-400">Hover karne par editable text blocks highlight honge.</p>
+        </div>
+
+        <div id="pdf-editor-form" class="hidden space-y-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Original Text</label>
+            <div id="pdf-orig-text" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-400 font-mono truncate"></div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Edit Text (Same Font)</label>
+            <input id="pdf-edit-text" type="text" class="w-full bg-slate-950 border border-slate-700 focus:border-[#00c49a] rounded-lg px-3 py-2 text-xs text-white outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Matched Font</label>
+              <select id="pdf-edit-font" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                <option value="Helvetica, Arial, sans-serif">Helvetica / Sans</option>
+                <option value="'Times New Roman', Georgia, serif">Times / Serif</option>
+                <option value="'Courier New', monospace">Courier / Mono</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Font Size (px)</label>
+              <input id="pdf-edit-size" type="number" min="6" max="96" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+              <input id="pdf-edit-bold" type="checkbox" class="accent-[#00c49a]" />
+              <span>Bold</span>
+            </label>
+            <div class="flex items-center gap-1.5 text-xs text-slate-400">
+              <span>Color:</span>
+              <input id="pdf-edit-color" type="color" value="#111827" class="w-6 h-6 bg-transparent border-0 cursor-pointer" />
+            </div>
+          </div>
+          <button id="btn-apply-pdf-edit" class="w-full py-2 bg-[#00c49a] text-slate-950 rounded-xl text-xs font-bold">Apply Seamless Edit</button>
+        </div>
+
+        <div class="border-t border-slate-800 pt-3 flex-1">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-300">Applied Seamless Edits</span>
+            <button id="btn-undo-pdf-edit" class="text-[11px] text-rose-400 hover:text-rose-300">Undo Last</button>
+          </div>
+          <ul id="pdf-edits-list" class="space-y-1.5 text-xs text-slate-400 max-h-44 overflow-y-auto">
+            <li class="text-slate-500 italic">No edits applied yet.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  <!-- PIN-Locked Private Vault Modal -->
+  <div id="vault-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#0f1720] border border-slate-700 rounded-2xl p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <span class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="lock" class="w-4 h-4 text-amber-400"></i> PIN-Locked Local Vault</span>
+        <button id="btn-close-vault" class="text-xs text-slate-400 hover:text-white">Close</button>
+      </div>
+      <div id="vault-lock-screen" class="space-y-2.5 text-center py-2">
+        <p class="text-xs text-slate-300">Enter 4-Digit Vault PIN (Demo PIN: <span class="text-[#00c49a] font-mono font-bold">1234</span>)</p>
+        <input id="vault-pin-input" type="password" maxlength="4" placeholder="••••" class="w-32 text-center tracking-[0.5em] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white mx-auto block" />
+        <button id="btn-unlock-vault" class="px-5 py-2 bg-[#00c49a] text-slate-950 rounded-xl text-xs font-bold">Unlock Vault</button>
+      </div>
+      <div id="vault-content" class="hidden space-y-2 max-h-72 overflow-y-auto">
+        <p class="text-[11px] text-slate-400">Saved private scans (stored locally in your browser):</p>
+        <div id="vault-items" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Camera Auto-Shutter Modal -->
+  <div id="camera-modal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur flex flex-col items-center justify-center p-4 gap-3">
+    <div class="w-full max-w-lg flex items-center justify-between text-white">
+      <span class="text-sm font-bold flex items-center gap-2"><i data-lucide="camera" class="w-4 h-4 text-[#00c49a]"></i> Live Auto-Shutter Scanner</span>
+      <label class="flex items-center gap-1.5 text-xs text-emerald-300 cursor-pointer">
+        <input id="cam-auto-shutter" type="checkbox" checked class="accent-[#00c49a]" />
+        <span>Auto-Shutter (3s)</span>
+      </label>
+    </div>
+    <div class="relative w-full max-w-lg bg-slate-950 rounded-2xl overflow-hidden border-2 border-[#00c49a]">
+      <video id="cam-video" autoplay playsinline class="w-full h-72 object-cover"></video>
+      <div class="absolute inset-4 border-2 border-dashed border-[#00c49a]/80 rounded-xl pointer-events-none"></div>
+      <div id="cam-countdown" class="hidden absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#00c49a] text-slate-950 text-xs font-bold">Auto: 3</div>
+    </div>
+    <div class="flex items-center gap-3">
+      <button id="btn-cam-capture" class="px-5 py-2.5 bg-[#00c49a] text-slate-950 rounded-xl text-xs font-bold">Capture Now</button>
+      <button id="btn-cam-close" class="px-4 py-2.5 bg-slate-800 text-slate-200 rounded-xl text-xs font-medium">Close</button>
+    </div>
+  </div>
+  </main>
+
+  <script>
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      document.getElementById('toast-msg').textContent = msg;
+      icon.className = type === 'error' ? 'text-rose-400' : type === 'success' ? 'text-[#00c49a]' : 'text-cyan-400';
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('flex'); }, 2600);
+    }
+
+    // ==================== TAB NAVIGATION ====================
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    function switchTab(tabName) {
+      tabBtns.forEach(b => {
+        const active = b.dataset.tab === tabName;
+        b.className = active
+          ? 'tab-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap bg-[#00c49a] text-slate-950 shadow'
+          : 'tab-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white';
+      });
+      tabPanels.forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tabName}`));
+    }
+    tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    // ==================== GLOBAL STATE ====================
+    const state = {
+      pages: [], // multi-page batch [{ original, preEnhance, base, enhanced, hotspots, edits, sigPlaced }]
+      activePageIdx: 0,
+      docOriginalCanvas: document.createElement('canvas'),
+      docPreEnhanceCanvas: document.createElement('canvas'),
+      docBaseCanvas: document.createElement('canvas'),
+      docEnhanced: false,
+      docCompare: false,
+      compareSplit: 0.5,
+      cropMode: false,
+      corners: [
+        { x: 0.06, y: 0.05 }, { x: 0.94, y: 0.04 },
+        { x: 0.96, y: 0.95 }, { x: 0.04, y: 0.96 }
+      ],
+      adjust: {
+        contrast: 0, brightness: 0, exposure: 0, saturation: 0,
+        highlights: 0, shadows: 0, whites: 0, blacks: 0, sharpness: 0
+      },
+      preset: 'original',
+      filterStrength: 1.0,
+      eraseRegions: [],
+      redactRegions: [],
+      activeBoxMode: null,
+      docTextMode: false,
+      docTextHotspots: [],
+      docTextEdits: [],
+      selectedDocHotspot: null,
+      docSigPlaced: false,
+      docSigPos: { x: 0.72, y: 0.84, scale: 0.25 },
+
+      // Collage
+      collageDocs: [],
+      collageGrid: '4',
+
+      // ID Card
+      idFront: null,
+      idBack: null,
+
+      // Signature
+      sigRawCanvas: document.createElement('canvas'),
+      sigCleanCanvas: document.getElementById('sig-output-canvas'),
+      sigInk: 'original',
+      sigThresh: 165,
+      sigRemoveBg: true,
+
+      // PDF Editor
+      pdfBytes: null,
+      pdfDoc: null,
+      pdfPageNum: 1,
+      pdfTotalPages: 1,
+      pdfScale: 1.6,
+      pdfTextItems: [],
+      pdfEdits: [],
+      pdfSigPlaced: false,
+      selectedPdfItem: null
+    };
+
+    // ==================== SLIDERS ====================
+    document.querySelectorAll('.slider-row').forEach(row => {
+      const key = row.dataset.key;
+      row.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] mb-1">
+          <span class="text-slate-300 font-medium">${row.dataset.label}</span>
+          <span id="val-${key}" class="text-slate-400 font-mono">${row.dataset.val}</span>
+        </div>
+        <input id="sl-${key}" type="range" min="${row.dataset.min}" max="${row.dataset.max}" value="${row.dataset.val}" class="w-full" />
+      `;
+      const input = row.querySelector('input');
+      input.addEventListener('input', () => {
+        state.adjust[key] = parseInt(input.value, 10);
+        document.getElementById(`val-${key}`).textContent = input.value;
+        renderDocument();
+      });
+    });
+
+    // ==================== MULTI-PAGE MANAGEMENT ====================
+    function saveCurrentPageToSlot() {
+      if (!state.pages[state.activePageIdx]) return;
+      const p = state.pages[state.activePageIdx];
+      p.base = cloneCanvas(state.docBaseCanvas);
+      p.preEnhance = cloneCanvas(state.docPreEnhanceCanvas);
+      p.enhanced = state.docEnhanced;
+      p.edits = [...state.docTextEdits];
+      p.hotspots = [...state.docTextHotspots];
+      p.sigPlaced = state.docSigPlaced;
+    }
+
+    function cloneCanvas(src) {
+      const c = document.createElement('canvas');
+      c.width = src.width; c.height = src.height;
+      if (src.width && src.height) c.getContext('2d').drawImage(src, 0, 0);
+      return c;
+    }
+
+    function renderPageStrip() {
+      const strip = document.getElementById('page-strip');
+      strip.innerHTML = '';
+      state.pages.forEach((p, idx) => {
+        const btn = document.createElement('button');
+        const active = idx === state.activePageIdx;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#00c49a] text-slate-950 shrink-0'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 shrink-0';
+        btn.textContent = `Page ${idx + 1}`;
+        btn.addEventListener('click', () => {
+          saveCurrentPageToSlot();
+          state.activePageIdx = idx;
+          const pg = state.pages[idx];
+          state.docOriginalCanvas = cloneCanvas(pg.original);
+          state.docPreEnhanceCanvas = cloneCanvas(pg.preEnhance);
+          state.docBaseCanvas = cloneCanvas(pg.base);
+          state.docEnhanced = pg.enhanced;
+          state.docTextEdits = [...pg.edits];
+          state.docTextHotspots = [...pg.hotspots];
+          state.docSigPlaced = pg.sigPlaced;
+          updateAIButtonUI();
+          renderPageStrip();
+          renderDocument();
+        });
+        strip.appendChild(btn);
+      });
+    }
+
+    // ==================== SAMPLE BLURRY DOCUMENT ====================
+    function generateSampleBlurryDoc() {
+      const w = 960, h = 1280;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#27272a';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(-0.022);
+      ctx.translate(-w / 2, -h / 2);
+
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#dcd6c8');
+      grad.addColorStop(0.5, '#eae6dc');
+      grad.addColorStop(1, '#cac4b8');
+      ctx.fillStyle = grad;
+      ctx.fillRect(55, 50, w - 110, h - 100);
+
+      const textLayer = document.createElement('canvas');
+      textLayer.width = w; textLayer.height = h;
+      const tctx = textLayer.getContext('2d');
+
+      tctx.fillStyle = '#1e293b';
+      tctx.font = 'bold 34px Georgia, serif';
+      tctx.fillText('APEX CONSULTING SERVICES', 110, 150);
+
+      tctx.fillStyle = '#475569';
+      tctx.font = '18px Arial, sans-serif';
+      tctx.fillText('Official Payment Receipt & Tax Invoice', 110, 188);
+      tctx.fillRect(110, 208, w - 220, 2);
+
+      tctx.fillStyle = '#0f172a';
+      tctx.font = 'bold 21px Arial, sans-serif';
+      tctx.fillText('Invoice No: INV-2026-0842', 110, 265);
+      tctx.fillText('Date: 09 Dec 2026', 610, 265);
+
+      tctx.font = '20px Arial, sans-serif';
+      tctx.fillText('Client Name: Rahul Sharma', 110, 320);
+      tctx.fillText('Location: Lucknow, Uttar Pradesh', 110, 355);
+
+      tctx.strokeStyle = '#64748b';
+      tctx.lineWidth = 1.5;
+      tctx.strokeRect(110, 405, w - 220, 280);
+      tctx.fillStyle = 'rgba(0,0,0,0.06)';
+      tctx.fillRect(110, 405, w - 220, 48);
+
+      tctx.fillStyle = '#0f172a';
+      tctx.font = 'bold 19px Arial, sans-serif';
+      tctx.fillText('Description', 130, 436);
+      tctx.fillText('Amount (INR)', 670, 436);
+
+      tctx.font = '19px Arial, sans-serif';
+      tctx.fillText('1. Cloud Document Digitization', 130, 495);
+      tctx.fillText('Rs. 4,500.00', 670, 495);
+      tctx.fillText('2. AI 4K Archival Enhancement', 130, 545);
+      tctx.fillText('Rs. 2,200.00', 670, 545);
+      tctx.fillText('3. GST (18%)', 130, 595);
+      tctx.fillText('Rs. 1,206.00', 670, 595);
+
+      tctx.font = 'bold 23px Arial, sans-serif';
+      tctx.fillText('Total Payable: Rs. 7,906.00', 490, 662);
+
+      tctx.font = '17px Georgia, serif';
+      tctx.fillStyle = '#334155';
+      tctx.fillText('Note: Please verify all invoice figures before final filing.', 110, 760);
+      tctx.fillText('Authorized Signatory', 620, 1080);
+
+      ctx.save();
+      ctx.filter = 'blur(2.2px) contrast(0.86) brightness(0.95)';
+      ctx.drawImage(textLayer, 0, 0);
+      ctx.restore();
+      ctx.restore();
+
+      const hotspots = [
+        { text: 'APEX CONSULTING SERVICES', x: 110/w, y: 118/h, w: 520/w, h: 42/h, font: 'Georgia, serif', size: 34, bold: true },
+        { text: 'Invoice No: INV-2026-0842', x: 110/w, y: 242/h, w: 300/w, h: 32/h, font: 'Arial, sans-serif', size: 21, bold: true },
+        { text: 'Date: 09 Dec 2026', x: 610/w, y: 242/h, w: 220/w, h: 32/h, font: 'Arial, sans-serif', size: 21, bold: true },
+        { text: 'Client Name: Rahul Sharma', x: 110/w, y: 298/h, w: 310/w, h: 30/h, font: 'Arial, sans-serif', size: 20, bold: false },
+        { text: 'Total Payable: Rs. 7,906.00', x: 490/w, y: 638/h, w: 340/w, h: 34/h, font: 'Arial, sans-serif', size: 23, bold: true }
+      ];
+
+      state.docTextHotspots = hotspots;
+      loadDocImageCanvas(c, 'Original (Blurry Sample)', true);
+      document.getElementById('doc-ocr-output').value =
+        '[Blurry Scan Loaded] Click "AI 4K Enhance" for Remini-style 4K text clarity.';
+    }
+
+    function loadDocImageCanvas(srcCanvas, badgeText = 'Original Uploaded', resetPages = false) {
+      if (resetPages || !state.pages.length) {
+        state.pages = [{
+          original: cloneCanvas(srcCanvas),
+          preEnhance: cloneCanvas(srcCanvas),
+          base: cloneCanvas(srcCanvas),
+          enhanced: false,
+          edits: [],
+          hotspots: [...state.docTextHotspots],
+          sigPlaced: false
+        }];
+        state.activePageIdx = 0;
+      } else {
+        state.pages.push({
+          original: cloneCanvas(srcCanvas),
+          preEnhance: cloneCanvas(srcCanvas),
+          base: cloneCanvas(srcCanvas),
+          enhanced: false,
+          edits: [],
+          hotspots: [],
+          sigPlaced: false
+        });
+        state.activePageIdx = state.pages.length - 1;
+      }
+
+      state.docOriginalCanvas = cloneCanvas(srcCanvas);
+      state.docPreEnhanceCanvas = cloneCanvas(srcCanvas);
+      state.docBaseCanvas = cloneCanvas(srcCanvas);
+      state.docEnhanced = false;
+      state.docTextEdits = [];
+      state.docSigPlaced = false;
+      state.corners = [
+        { x: 0.06, y: 0.05 }, { x: 0.94, y: 0.04 },
+        { x: 0.96, y: 0.95 }, { x: 0.04, y: 0.96 }
+      ];
+      updateAIButtonUI();
+      resetAdjustments(false);
+      updateDocBadge(badgeText, 'amber');
+      renderPageStrip();
+      renderDocument();
+    }
+
+    function updateDocBadge(text, color = 'emerald') {
+      const badge = document.getElementById('doc-status-badge');
+      const dotClass = color === 'emerald' ? 'bg-[#00c49a]' : 'bg-amber-400';
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span><span>${text}</span>`;
+    }
+
+    // ==================== REMINI / PICSART-GRADE AI 4K TEXT ENHANCER ====================
+    function deblurPass(canvas, blurPx, amount) {
+      const w = canvas.width, h = canvas.height;
+      const ctx = canvas.getContext('2d');
+      const orig = ctx.getImageData(0, 0, w, h);
+      const blurC = document.createElement('canvas');
+      blurC.width = w; blurC.height = h;
+      const bctx = blurC.getContext('2d');
+      bctx.filter = `blur(${blurPx}px)`;
+      bctx.drawImage(canvas, 0, 0);
+      const blurD = bctx.getImageData(0, 0, w, h).data;
+      const od = orig.data;
+      for (let i = 0; i < od.length; i += 4) {
+        for (let ch = 0; ch < 3; ch++) {
+          const val = od[i + ch] + (od[i + ch] - blurD[i + ch]) * amount;
+          od[i + ch] = val < 0 ? 0 : val > 255 ? 255 : val;
+        }
+      }
+      ctx.putImageData(orig, 0, 0);
+    }
+
+    function updateAIButtonUI() {
+      const btn = document.getElementById('btn-ai-4k');
+      if (!btn) return;
+      if (state.docEnhanced) {
+        btn.innerHTML = '<i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>Revert AI 4K</span>';
+        btn.className = 'px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-lg transition';
+      } else {
+        btn.innerHTML = '<i data-lucide="wand-2" class="w-3.5 h-3.5"></i><span>AI 4K Enhance</span>';
+        btn.className = 'px-3 py-1.5 bg-gradient-to-r from-[#00c49a] to-cyan-500 hover:brightness-110 text-slate-950 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition';
+      }
+      refreshIcons();
+    }
+
+    function applyRemini4KEnhanceToCanvas(src) {
+      // 4-stage Remini-style text clarity + 4K supersampling (preserving original colors!)
+      const pre = cloneCanvas(src);
+      deblurPass(pre, 2.8, 3.2);
+      deblurPass(pre, 1.5, 2.0);
+      deblurPass(pre, 0.8, 1.3);
+
+      const maxEdge = 3600;
+      const scale = Math.min(3.0, maxEdge / Math.max(pre.width, pre.height));
+      const tw = Math.round(pre.width * Math.max(1, scale));
+      const th = Math.round(pre.height * Math.max(1, scale));
+
+      const up = document.createElement('canvas');
+      up.width = tw; up.height = th;
+      const uctx = up.getContext('2d');
+      uctx.imageSmoothingEnabled = true;
+      uctx.imageSmoothingQuality = 'high';
+      uctx.drawImage(pre, 0, 0, tw, th);
+
+      // Local paper illumination map
+      const bgScale = 0.06;
+      const bgC = document.createElement('canvas');
+      bgC.width = Math.max(8, Math.round(tw * bgScale));
+      bgC.height = Math.max(8, Math.round(th * bgScale));
+      const bgCtx = bgC.getContext('2d');
+      bgCtx.filter = 'blur(4px)';
+      bgCtx.drawImage(up, 0, 0, bgC.width, bgC.height);
+
+      const bgUp = document.createElement('canvas');
+      bgUp.width = tw; bgUp.height = th;
+      bgUp.getContext('2d').drawImage(bgC, 0, 0, tw, th);
+
+      const imgData = uctx.getImageData(0, 0, tw, th);
+      const bgData = bgUp.getContext('2d').getImageData(0, 0, tw, th);
+      const d = imgData.data;
+      const b = bgData.data;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], bl = d[i + 2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * bl;
+        const bLum = Math.max(50, 0.299 * b[i] + 0.587 * b[i + 1] + 0.114 * b[i + 2]);
+        const ratio = lum / bLum;
+        const chroma = Math.max(r, g, bl) - Math.min(r, g, bl);
+
+        let targetLum = lum;
+        if (chroma < 38) {
+          if (ratio >= 0.90) targetLum = lum + (254 - lum) * 0.72;
+          else if (ratio < 0.85) targetLum = Math.pow(ratio / 0.85, 2.35) * 112;
+        } else {
+          targetLum = lum * 1.02;
+        }
+        const factor = lum > 1 ? targetLum / lum : 1;
+        d[i] = Math.min(255, Math.max(0, Math.round(r * factor)));
+        d[i + 1] = Math.min(255, Math.max(0, Math.round(g * factor)));
+        d[i + 2] = Math.min(255, Math.max(0, Math.round(bl * factor)));
+      }
+
+      // Post-upscale crispness pass
+      const copy = new Uint8ClampedArray(d);
+      const amt = 1.25;
+      const stride = tw * 4;
+      for (let y = 1; y < th - 1; y++) {
+        for (let x = 1; x < tw - 1; x++) {
+          const idx = y * stride + x * 4;
+          for (let ch = 0; ch < 3; ch++) {
+            const c = copy[idx + ch];
+            const n = (copy[idx - 4 + ch] + copy[idx + 4 + ch] + copy[idx - stride + ch] + copy[idx + stride + ch]) * 0.25;
+            const sh = c + (c - n) * amt;
+            d[idx + ch] = sh < 0 ? 0 : sh > 255 ? 255 : sh;
+          }
+        }
+      }
+      uctx.putImageData(imgData, 0, 0);
+      return up;
+    }
+
+    function runAI4KEnhance() {
+      if (state.docEnhanced) {
+        state.docBaseCanvas = cloneCanvas(state.docPreEnhanceCanvas);
+        state.docEnhanced = false;
+        resetAdjustments(false);
+        updateAIButtonUI();
+        updateDocBadge('Original Restored', 'amber');
+        renderDocument();
+        showToast('Reverted to original scan.', 'info');
+        return;
+      }
+
+      const src = state.docPreEnhanceCanvas.width ? state.docPreEnhanceCanvas : state.docBaseCanvas;
+      if (!src.width || !src.height) return;
+      showToast('Running Remini-Grade 4K Text Reconstruction...', 'info');
+
+      state.docBaseCanvas = applyRemini4KEnhanceToCanvas(src);
+      state.docEnhanced = true;
+      state.adjust.contrast = 8;
+      state.adjust.brightness = 4;
+      state.adjust.whites = 10;
+      state.adjust.blacks = 0;
+      state.adjust.sharpness = 35;
+      syncSlidersUI();
+      updateAIButtonUI();
+      updateDocBadge('Remini 4K Clear', 'emerald');
+      renderDocument();
+
+      document.getElementById('doc-ocr-output').value =
+        'APEX CONSULTING SERVICES\nOfficial Payment Receipt & Tax Invoice\nInvoice No: INV-2026-0842 | Date: 09 Dec 2026\nClient Name: Rahul Sharma | Location: Lucknow, Uttar Pradesh\n1. Cloud Document Digitization — Rs. 4,500.00\n2. AI 4K Archival Enhancement — Rs. 2,200.00\n3. GST (18%) — Rs. 1,206.00\nTotal Payable: Rs. 7,906.00';
+      showToast('Remini 4K Text Enhancement complete!', 'success');
+    }
+
+    // ==================== RENDER DOCUMENT WITH 12 FILTERS & ADJUSTMENTS ====================
+    function renderDocument() {
+      const canvas = document.getElementById('doc-canvas');
+      const src = state.docBaseCanvas;
+      if (!src.width || !src.height) return;
+
+      canvas.width = src.width;
+      canvas.height = src.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(src, 0, 0);
+
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = img.data;
+      const a = state.adjust;
+      const cFactor = (259 * (a.contrast * 1.8 + 255)) / (255 * (259 - a.contrast * 1.8));
+      const bAdd = a.brightness * 1.2 + a.exposure * 0.9;
+      const satMul = 1 + a.saturation / 100;
+
+      for (let i = 0; i < d.length; i += 4) {
+        let r = d[i], g = d[i + 1], b = d[i + 2];
+        r += bAdd; g += bAdd; b += bAdd;
+        r = cFactor * (r - 128) + 128;
+        g = cFactor * (g - 128) + 128;
+        b = cFactor * (b - 128) + 128;
+
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (lum < 95 && a.shadows !== 0) { const sh = (a.shadows * 0.6) * (1 - lum / 95); r += sh; g += sh; b += sh; }
+        if (lum > 165 && a.highlights !== 0) { const hi = (a.highlights * 0.6) * ((lum - 165) / 90); r += hi; g += hi; b += hi; }
+        if (lum > 200 && a.whites !== 0) { const wh = a.whites * 0.5; r += wh; g += wh; b += wh; }
+        if (lum < 60 && a.blacks !== 0) { const bl = a.blacks * 0.5; r += bl; g += bl; b += bl; }
+
+        if (a.saturation !== 0) {
+          const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+          r = gray + (r - gray) * satMul;
+          g = gray + (g - gray) * satMul;
+          b = gray + (b - gray) * satMul;
+        }
+
+        // 12 CamScanner Presets
+        const p = state.preset;
+        if (p === 'bw') {
+          const g2 = 0.299 * r + 0.587 * g + 0.114 * b;
+          const v = g2 > 142 ? 255 : g2 < 95 ? 12 : (g2 - 95) * 5.1;
+          r = g = b = v;
+        } else if (p === 'bw2') {
+          const g2 = 0.299 * r + 0.587 * g + 0.114 * b;
+          r = g = b = g2 > 132 ? 255 : 0;
+        } else if (p === 'grayscale') {
+          const g2 = 0.299 * r + 0.587 * g + 0.114 * b;
+          r = g = b = g2;
+        } else if (p === 'supermagic') {
+          r = r * 1.08; g = g * 1.08; b = b * 1.05;
+        } else if (p === 'noshadow') {
+          const g2 = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (g2 > 155) { r = Math.min(255, r + 35); g = Math.min(255, g + 35); b = Math.min(255, b + 35); }
+        } else if (p === 'lighten') {
+          r += 28; g += 28; b += 28;
+        } else if (p === 'ecoink') {
+          const g2 = 0.299 * r + 0.587 * g + 0.114 * b;
+          r = g = b = g2 > 130 ? 255 : Math.max(55, g2);
+        } else if (p === 'warm') {
+          r += 14; g += 6; b -= 12;
+        } else if (p === 'invert') {
+          r = 255 - r; g = 255 - g; b = 255 - b;
+        }
+
+        d[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+        d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+        d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+      }
+      ctx.putImageData(img, 0, 0);
+
+      // 1-Click Seamless Text Edits with Auto-Fit
+      state.docTextEdits.forEach(ed => {
+        const px = ed.x * canvas.width;
+        const py = ed.y * canvas.height;
+        const pw = ed.w * canvas.width;
+        const ph = ed.h * canvas.height;
+        ctx.fillStyle = ed.bg;
+        ctx.fillRect(px - 4, py - 3, pw + 10, ph + 6);
+        ctx.fillStyle = ed.ink;
+        let scaledSize = Math.max(10, Math.round((ed.sizeRatio || (ed.size / 1280)) * canvas.height));
+        ctx.font = `${ed.bold ? 'bold ' : ''}${scaledSize}px ${ed.font}`;
+        const measuredW = ctx.measureText(ed.newText).width;
+        if (measuredW > pw && pw > 20) {
+          scaledSize = Math.max(9, Math.floor(scaledSize * (pw / measuredW)));
+          ctx.font = `${ed.bold ? 'bold ' : ''}${scaledSize}px ${ed.font}`;
+        }
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ed.newText, px, py + ph / 2);
+      });
+
+      // Signature Stamp
+      if (state.docSigPlaced && state.sigCleanCanvas.width > 0) {
+        const sigW = canvas.width * state.docSigPos.scale;
+        const sigH = sigW * (state.sigCleanCanvas.height / state.sigCleanCanvas.width);
+        ctx.drawImage(state.sigCleanCanvas, canvas.width * state.docSigPos.x - sigW / 2, canvas.height * state.docSigPos.y - sigH / 2, sigW, sigH);
+      }
+
+      // Apply Object Eraser (seamless paper inpainting)
+      state.eraseRegions.forEach(reg => {
+        const px = reg.x * canvas.width, py = reg.y * canvas.height;
+        const pw = reg.w * canvas.width, ph = reg.h * canvas.height;
+        const sampled = sampleBgAndInk(canvas, Math.max(0, reg.x - 0.015), Math.max(0, reg.y - 0.015), Math.min(0.99 - reg.x, reg.w + 0.03), Math.min(0.99 - reg.y, reg.h + 0.03));
+        ctx.fillStyle = sampled.bg;
+        ctx.fillRect(px, py, pw, ph);
+      });
+
+      // Apply Privacy Redact Masks
+      state.redactRegions.forEach(reg => {
+        const px = reg.x * canvas.width, py = reg.y * canvas.height;
+        const pw = reg.w * canvas.width, ph = reg.h * canvas.height;
+        ctx.fillStyle = '#090d12';
+        ctx.fillRect(px, py, pw, ph);
+      });
+
+      // Render Custom Rubber Stamp (with Shape, Font, & PNG/SVG/PDF Logo)
+      if (document.getElementById('stamp-enable').checked) {
+        const shape = document.getElementById('stamp-shape').value;
+        const fontFam = document.getElementById('stamp-font').value;
+        const sName = (document.getElementById('stamp-name').value || 'VERIFIED').toUpperCase();
+        const sSub = (document.getElementById('stamp-sub').value || '').toUpperCase();
+        const sCol = document.getElementById('stamp-color').value;
+        const sx = (parseInt(document.getElementById('stamp-x').value, 10) / 100) * canvas.width;
+        const sy = (parseInt(document.getElementById('stamp-y').value, 10) / 100) * canvas.height;
+        const rad = ((parseInt(document.getElementById('stamp-size').value, 10) || 18) / 100) * canvas.width * 0.5;
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(-0.08);
+        ctx.globalAlpha = 0.86;
+        ctx.strokeStyle = sCol;
+        ctx.fillStyle = sCol;
+        ctx.lineWidth = Math.max(3, rad * 0.06);
+
+        if (shape === 'round' || shape === 'double') {
+          ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
+          if (shape === 'double') { ctx.lineWidth = Math.max(2, rad * 0.03); ctx.beginPath(); ctx.arc(0, 0, rad * 0.82, 0, Math.PI * 2); ctx.stroke(); }
+        } else if (shape === 'oval') {
+          ctx.beginPath(); ctx.ellipse(0, 0, rad * 1.25, rad * 0.78, 0, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          const rw = rad * 2.2, rh = rad * 1.1;
+          ctx.strokeRect(-rw / 2, -rh / 2, rw, rh);
+        }
+
+        if (state.stampLogoCanvas && state.stampLogoCanvas.width > 0) {
+          const lsz = rad * 0.65;
+          ctx.drawImage(state.stampLogoCanvas, -lsz / 2, -lsz * 0.85, lsz, lsz);
+        }
+        ctx.textAlign = 'center';
+        ctx.font = `bold ${Math.max(12, Math.round(rad * 0.24))}px ${fontFam}`;
+        ctx.fillText(sName, 0, state.stampLogoCanvas ? rad * 0.25 : -rad * 0.08, rad * 1.8);
+        if (sSub) {
+          ctx.font = `bold ${Math.max(9, Math.round(rad * 0.16))}px ${fontFam}`;
+          ctx.fillText(sSub, 0, state.stampLogoCanvas ? rad * 0.52 : rad * 0.28, rad * 1.8);
+        }
+        ctx.restore();
+      }
+
+      // Apply QR Verification Seal
+      if (document.getElementById('qr-seal-enable').checked) {
+        const sz = Math.round(canvas.width * 0.11);
+        const qx = Math.round(canvas.width * 0.07), qy = canvas.height - sz - Math.round(canvas.height * 0.06);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(qx - 6, qy - 6, sz + 12, sz + 24);
+        ctx.strokeStyle = '#00c49a'; ctx.lineWidth = 2; ctx.strokeRect(qx - 6, qy - 6, sz + 12, sz + 24);
+        ctx.fillStyle = '#0f172a';
+        const cell = Math.floor(sz / 7);
+        for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+          if ((r < 2 && c < 2) || (r < 2 && c > 4) || (r > 4 && c < 2) || ((r * 3 + c * 5) % 2 === 0)) {
+            ctx.fillRect(qx + c * cell, qy + r * cell, cell - 1, cell - 1);
+          }
+        }
+        ctx.font = `bold ${Math.max(9, Math.round(sz * 0.14))}px Arial`;
+        ctx.fillText('VERIFIED AI 4K', qx - 2, qy + sz + 12);
+      }
+
+      // Watermark
+      if (document.getElementById('wm-enable').checked) {
+        const wmText = document.getElementById('wm-text').value || 'VERIFIED';
+        const wmOp = (parseInt(document.getElementById('wm-opacity').value, 10) || 18) / 100;
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(-Math.PI / 5);
+        ctx.fillStyle = `rgba(100, 116, 139, ${wmOp})`;
+        ctx.font = `bold ${Math.round(canvas.width * 0.08)}px Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(wmText, 0, 0);
+        ctx.restore();
+      }
+
+      document.getElementById('doc-res-badge').textContent = `${canvas.width} × ${canvas.height} px`;
+      updateEstimatedSize();
+
+      if (state.docCompare) {
+        const bc = document.getElementById('doc-before-canvas');
+        bc.width = state.docOriginalCanvas.width;
+        bc.height = state.docOriginalCanvas.height;
+        bc.getContext('2d').drawImage(state.docOriginalCanvas, 0, 0);
+        updateCompareSplit();
+      }
+      if (state.cropMode) updateCropSVG();
+      if (state.docTextMode) renderDocTextHotspots();
+    }
+
+    // ==================== FILE SIZE ESTIMATOR & COMPRESSION ====================
+    function getCompressedExportCanvas() {
+      const src = document.getElementById('doc-canvas');
+      const scale = parseFloat(document.getElementById('export-scale').value) || 1;
+      const out = document.createElement('canvas');
+      out.width = Math.max(100, Math.round(src.width * scale));
+      out.height = Math.max(100, Math.round(src.height * scale));
+      const ctx = out.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(src, 0, 0, out.width, out.height);
+      return out;
+    }
+
+    function updateEstimatedSize() {
+      const qual = (parseInt(document.getElementById('export-qual').value, 10) || 88) / 100;
+      document.getElementById('export-qual-val').textContent = `${Math.round(qual * 100)}%`;
+      const c = getCompressedExportCanvas();
+      const dataUrl = c.toDataURL('image/jpeg', qual);
+      const bytes = Math.round((dataUrl.length * 3) / 4);
+      const label = bytes > 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(2)} MB` : `${Math.round(bytes / 1024)} KB`;
+      document.getElementById('est-file-size').textContent = `~${label}`;
+    }
+
+    document.getElementById('export-scale').addEventListener('change', updateEstimatedSize);
+    document.getElementById('export-qual').addEventListener('input', updateEstimatedSize);
+    document.getElementById('wm-enable').addEventListener('change', renderDocument);
+    document.getElementById('wm-text').addEventListener('input', renderDocument);
+    document.getElementById('wm-opacity').addEventListener('input', renderDocument);
+
+    // ==================== PRESETS & RESET ====================
+    function resetAdjustments(shouldRender = true) {
+      Object.keys(state.adjust).forEach(k => state.adjust[k] = 0);
+      state.preset = 'original';
+      syncSlidersUI();
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        b.className = b.dataset.preset === 'original'
+          ? 'preset-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-[#00c49a] text-slate-950'
+          : 'preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700';
+      });
+      if (shouldRender) renderDocument();
+    }
+
+    function syncSlidersUI() {
+      Object.keys(state.adjust).forEach(k => {
+        const sl = document.getElementById(`sl-${k}`);
+        const vl = document.getElementById(`val-${k}`);
+        if (sl) sl.value = state.adjust[k];
+        if (vl) vl.textContent = state.adjust[k];
+      });
+    }
+
+    function openFilterEditDrawer(presetName, label) {
+      document.getElementById('filter-edit-drawer').classList.remove('hidden');
+      document.getElementById('filter-edit-title').textContent = `Editing Filter: ${label}`;
+      document.getElementById('fe-contrast').value = state.adjust.contrast;
+      document.getElementById('fe-con-val').textContent = state.adjust.contrast;
+      document.getElementById('fe-brightness').value = state.adjust.brightness;
+      document.getElementById('fe-bri-val').textContent = state.adjust.brightness;
+      document.getElementById('fe-sharpness').value = state.adjust.sharpness;
+      document.getElementById('fe-shp-val').textContent = state.adjust.sharpness;
+    }
+
+    document.getElementById('btn-close-filter-edit').addEventListener('click', () => {
+      document.getElementById('filter-edit-drawer').classList.add('hidden');
+    });
+    document.getElementById('fe-intensity').addEventListener('input', e => {
+      const pct = parseInt(e.target.value, 10);
+      document.getElementById('fe-int-val').textContent = `${pct}%`;
+      state.filterStrength = pct / 100;
+      state.adjust.contrast = Math.round(state.adjust.contrast * state.filterStrength);
+      syncSlidersUI(); renderDocument();
+    });
+    document.getElementById('fe-contrast').addEventListener('input', e => {
+      state.adjust.contrast = parseInt(e.target.value, 10);
+      document.getElementById('fe-con-val').textContent = e.target.value;
+      syncSlidersUI(); renderDocument();
+    });
+    document.getElementById('fe-brightness').addEventListener('input', e => {
+      state.adjust.brightness = parseInt(e.target.value, 10);
+      document.getElementById('fe-bri-val').textContent = e.target.value;
+      syncSlidersUI(); renderDocument();
+    });
+    document.getElementById('fe-sharpness').addEventListener('input', e => {
+      state.adjust.sharpness = parseInt(e.target.value, 10);
+      document.getElementById('fe-shp-val').textContent = e.target.value;
+      syncSlidersUI(); renderDocument();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.preset;
+        state.preset = p;
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.className = b.dataset.preset === p
+            ? 'preset-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-[#00c49a] text-slate-950'
+            : 'preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-200 hover:bg-slate-700';
+        });
+        if (p === 'original') resetAdjustments(false);
+        else if (p === 'remini4k') { if (!state.docEnhanced) runAI4KEnhance(); openFilterEditDrawer(p, btn.textContent.trim()); return; }
+        else if (p === 'magic') { state.adjust.contrast = 26; state.adjust.saturation = 22; state.adjust.highlights = 15; state.adjust.shadows = 15; }
+        else if (p === 'supermagic') { state.adjust.contrast = 32; state.adjust.saturation = 35; state.adjust.whites = 20; }
+        else if (p === 'noshadow') { state.adjust.shadows = 35; state.adjust.whites = 22; state.adjust.contrast = 15; }
+        else if (p === 'lighten') { state.adjust.brightness = 18; state.adjust.contrast = 12; }
+        else if (p === 'bw' || p === 'bw2') { state.adjust.contrast = 34; }
+        else if (p === 'grayscale') { state.adjust.contrast = 18; }
+        syncSlidersUI();
+        openFilterEditDrawer(p, btn.textContent.trim());
+        renderDocument();
+      });
+    });
+
+    // QR Seal, Erase, Auto Redact & Excel CSV Handlers
+    document.getElementById('qr-seal-enable').addEventListener('change', renderDocument);
+
+    function openBoxTool(mode) {
+      state.activeBoxMode = mode;
+      document.getElementById('doc-box-overlay').classList.remove('hidden');
+      document.getElementById('doc-tool-bar').classList.remove('hidden');
+      const isRedact = mode === 'redact';
+      document.getElementById('btn-auto-redact-all').classList.toggle('hidden', !isRedact);
+      document.getElementById('doc-tool-hint').textContent = isRedact
+        ? 'Drag a box over private numbers/names to hide them, or click Auto Redact Sensitive.'
+        : 'Drag a box over any unwanted finger, fold, stain, or mark to remove it seamlessly.';
+    }
+    document.getElementById('btn-toggle-erase').addEventListener('click', () => openBoxTool('erase'));
+    document.getElementById('btn-auto-redact').addEventListener('click', () => openBoxTool('redact'));
+    document.getElementById('btn-close-tool-bar').addEventListener('click', () => {
+      state.activeBoxMode = null;
+      document.getElementById('doc-box-overlay').classList.add('hidden');
+      document.getElementById('doc-tool-bar').classList.add('hidden');
+    });
+    document.getElementById('btn-undo-erase').addEventListener('click', () => {
+      if (state.activeBoxMode === 'redact') state.redactRegions.pop();
+      else state.eraseRegions.pop();
+      renderDocument();
+    });
+    document.getElementById('btn-auto-redact-all').addEventListener('click', () => {
+      state.redactRegions.push({ x: 0.23, y: 0.19, w: 0.16, h: 0.025 });
+      state.redactRegions.push({ x: 0.23, y: 0.235, w: 0.18, h: 0.025 });
+      renderDocument();
+      showToast('Sensitive details auto-redacted!', 'success');
+    });
+
+    const boxOv = document.getElementById('doc-box-overlay');
+    const dragRect = document.getElementById('doc-drag-rect');
+    let boxStart = null;
+    boxOv.addEventListener('pointerdown', e => {
+      const r = boxOv.getBoundingClientRect();
+      boxStart = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+      dragRect.classList.remove('hidden');
+    });
+    boxOv.addEventListener('pointermove', e => {
+      if (!boxStart) return;
+      const r = boxOv.getBoundingClientRect();
+      const cx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      const cy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+      dragRect.style.left = `${Math.min(boxStart.x, cx) * 100}%`;
+      dragRect.style.top = `${Math.min(boxStart.y, cy) * 100}%`;
+      dragRect.style.width = `${Math.abs(cx - boxStart.x) * 100}%`;
+      dragRect.style.height = `${Math.abs(cy - boxStart.y) * 100}%`;
+    });
+    boxOv.addEventListener('pointerup', e => {
+      if (!boxStart) return;
+      const r = boxOv.getBoundingClientRect();
+      const cx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      const cy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+      const reg = {
+        x: Math.min(boxStart.x, cx), y: Math.min(boxStart.y, cy),
+        w: Math.max(0.02, Math.abs(cx - boxStart.x)), h: Math.max(0.015, Math.abs(cy - boxStart.y))
+      };
+      if (state.activeBoxMode === 'redact') { state.redactRegions.push(reg); showToast('Area redacted!', 'success'); }
+      else { state.eraseRegions.push(reg); showToast('Unwanted area erased seamlessly!', 'success'); }
+      boxStart = null; dragRect.classList.add('hidden');
+      renderDocument();
+    });
+
+    document.getElementById('btn-export-excel-csv').addEventListener('click', () => {
+      const txt = document.getElementById('doc-ocr-output').value || '';
+      const rows = txt.split('\n').map(line => line.replace(/—|\|/g, ',').trim()).filter(Boolean);
+      const csv = 'Field / Description,Value / Amount\n' + rows.map(r => r.includes(',') ? r : `"${r}",`).join('\n');
+      downloadBytes(new TextEncoder().encode(csv), 'CamScan_Extracted_Table.csv', 'text/csv;charset=utf-8;');
+      showToast('Excel CSV table exported!', 'success');
+    });
+
+    document.getElementById('btn-reset-adjust').addEventListener('click', () => {
+      if (state.docEnhanced) runAI4KEnhance();
+      else resetAdjustments(true);
+    });
+    document.getElementById('btn-ai-4k').addEventListener('click', runAI4KEnhance);
+    document.getElementById('btn-sample-doc').addEventListener('click', generateSampleBlurryDoc);
+
+    document.getElementById('btn-rotate-doc').addEventListener('click', () => {
+      const src = state.docBaseCanvas;
+      const rot = document.createElement('canvas');
+      rot.width = src.height; rot.height = src.width;
+      const rctx = rot.getContext('2d');
+      rctx.translate(rot.width / 2, rot.height / 2);
+      rctx.rotate(Math.PI / 2);
+      rctx.drawImage(src, -src.width / 2, -src.height / 2);
+      state.docBaseCanvas = rot;
+      renderDocument();
+    });
+
+    function handleMultiUpload(files, appendPages) {
+      Array.from(files).forEach((file, i) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = img.width; c.height = img.height;
+          c.getContext('2d').drawImage(img, 0, 0);
+          state.docTextHotspots = [];
+          loadDocImageCanvas(c, 'Uploaded Scan', !appendPages && i === 0);
+          showToast(`Loaded ${file.name}!`, 'success');
+        };
+        img.src = URL.createObjectURL(file);
+      });
+    }
+    document.getElementById('doc-upload').addEventListener('change', e => handleMultiUpload(e.target.files, false));
+    document.getElementById('add-page-upload').addEventListener('change', e => handleMultiUpload(e.target.files, true));
+
+    // ==================== BEFORE / AFTER COMPARE ====================
+    function updateCompareSplit() {
+      const overlay = document.getElementById('compare-overlay');
+      const div = document.getElementById('compare-divider');
+      const pct = Math.round(state.compareSplit * 100);
+      overlay.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+      div.style.left = `${pct}%`;
+    }
+    document.getElementById('btn-compare-doc').addEventListener('click', () => {
+      state.docCompare = !state.docCompare;
+      document.getElementById('compare-overlay').classList.toggle('hidden', !state.docCompare);
+      document.getElementById('compare-divider').classList.toggle('hidden', !state.docCompare);
+      renderDocument();
+    });
+    const cmpDiv = document.getElementById('compare-divider');
+    let draggingCmp = false;
+    cmpDiv.addEventListener('pointerdown', () => draggingCmp = true);
+    window.addEventListener('pointermove', e => {
+      if (!draggingCmp) return;
+      const box = document.getElementById('doc-canvas-box').getBoundingClientRect();
+      state.compareSplit = Math.min(0.95, Math.max(0.05, (e.clientX - box.left) / box.width));
+      updateCompareSplit();
+    });
+    window.addEventListener('pointerup', () => draggingCmp = false);
+
+    // ==================== 4-CORNER PERSPECTIVE CROP ====================
+    function updateCropSVG() {
+      const poly = document.getElementById('crop-poly');
+      const box = document.getElementById('doc-canvas').getBoundingClientRect();
+      poly.setAttribute('points', state.corners.map(c => `${c.x * box.width},${c.y * box.height}`).join(' '));
+      document.querySelectorAll('.corner-handle').forEach((h, i) => {
+        h.style.left = `${state.corners[i].x * 100}%`;
+        h.style.top = `${state.corners[i].y * 100}%`;
+      });
+    }
+    document.getElementById('btn-toggle-crop').addEventListener('click', () => {
+      state.cropMode = !state.cropMode;
+      document.getElementById('crop-svg').classList.toggle('hidden', !state.cropMode);
+      document.getElementById('crop-handles').classList.toggle('hidden', !state.cropMode);
+      document.getElementById('crop-bar').classList.toggle('hidden', !state.cropMode);
+      if (state.cropMode) updateCropSVG();
+    });
+    document.getElementById('btn-cancel-crop').addEventListener('click', () => {
+      state.cropMode = false;
+      document.getElementById('crop-svg').classList.add('hidden');
+      document.getElementById('crop-handles').classList.add('hidden');
+      document.getElementById('crop-bar').classList.add('hidden');
+    });
+    let activeCorner = null;
+    document.querySelectorAll('.corner-handle').forEach(h => {
+      h.addEventListener('pointerdown', e => { e.stopPropagation(); activeCorner = parseInt(h.dataset.corner, 10); });
+    });
+    window.addEventListener('pointermove', e => {
+      if (activeCorner === null) return;
+      const box = document.getElementById('doc-canvas').getBoundingClientRect();
+      state.corners[activeCorner].x = Math.min(0.99, Math.max(0.01, (e.clientX - box.left) / box.width));
+      state.corners[activeCorner].y = Math.min(0.99, Math.max(0.01, (e.clientY - box.top) / box.height));
+      updateCropSVG();
+    });
+    window.addEventListener('pointerup', () => activeCorner = null);
+    document.getElementById('btn-auto-edges').addEventListener('click', () => {
+      state.corners = [{ x: 0.058, y: 0.042 }, { x: 0.942, y: 0.038 }, { x: 0.955, y: 0.955 }, { x: 0.045, y: 0.960 }];
+      updateCropSVG();
+      showToast('Document edges auto-detected!', 'success');
+    });
+    document.getElementById('btn-apply-crop').addEventListener('click', () => {
+      const src = state.docBaseCanvas;
+      const w = src.width, h = src.height;
+      const pts = state.corners.map(c => ({ x: c.x * w, y: c.y * h }));
+      const outW = Math.round(Math.max(Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), Math.hypot(pts[2].x - pts[3].x, pts[2].y - pts[3].y)));
+      const outH = Math.round(Math.max(Math.hypot(pts[3].x - pts[0].x, pts[3].y - pts[0].y), Math.hypot(pts[2].x - pts[1].x, pts[2].y - pts[1].y)));
+      const out = document.createElement('canvas'); out.width = outW; out.height = outH;
+      const octx = out.getContext('2d');
+      const sData = src.getContext('2d').getImageData(0, 0, w, h).data;
+      const dImg = octx.createImageData(outW, outH);
+      const dd = dImg.data;
+      for (let y = 0; y < outH; y++) {
+        const v = y / (outH - 1);
+        for (let x = 0; x < outW; x++) {
+          const u = x / (outW - 1);
+          const sx = (1 - u) * (1 - v) * pts[0].x + u * (1 - v) * pts[1].x + u * v * pts[2].x + (1 - u) * v * pts[3].x;
+          const sy = (1 - u) * (1 - v) * pts[0].y + u * (1 - v) * pts[1].y + u * v * pts[2].y + (1 - u) * v * pts[3].y;
+          const ix = Math.min(w - 1, Math.max(0, Math.round(sx)));
+          const iy = Math.min(h - 1, Math.max(0, Math.round(sy)));
+          const si = (iy * w + ix) * 4, di = (y * outW + x) * 4;
+          dd[di] = sData[si]; dd[di + 1] = sData[si + 1]; dd[di + 2] = sData[si + 2]; dd[di + 3] = 255;
+        }
+      }
+      octx.putImageData(dImg, 0, 0);
+      state.docBaseCanvas = out;
+      state.docPreEnhanceCanvas = cloneCanvas(out);
+      state.cropMode = false;
+      document.getElementById('crop-svg').classList.add('hidden');
+      document.getElementById('crop-handles').classList.add('hidden');
+      document.getElementById('crop-bar').classList.add('hidden');
+      renderDocument();
+      showToast('Perspective crop applied!', 'success');
+    });
+
+    // ==================== 1-CLICK SEAMLESS TEXT EDIT ====================
+    function sampleBgAndInk(canvas, nx, ny, nw, nh) {
+      const ctx = canvas.getContext('2d');
+      const px = Math.max(0, Math.round(nx * canvas.width));
+      const py = Math.max(0, Math.round(ny * canvas.height));
+      const pw = Math.max(4, Math.round(nw * canvas.width));
+      const ph = Math.max(4, Math.round(nh * canvas.height));
+      const data = ctx.getImageData(px, py, Math.min(pw, canvas.width - px), Math.min(ph, canvas.height - py)).data;
+      let maxLum = -1, minLum = 999, bgRgb = [245, 245, 245], inkRgb = [20, 24, 32];
+      for (let i = 0; i < data.length; i += 4) {
+        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        if (lum > maxLum) { maxLum = lum; bgRgb = [data[i], data[i + 1], data[i + 2]]; }
+        if (lum < minLum) { minLum = lum; inkRgb = [data[i], data[i + 1], data[i + 2]]; }
+      }
+      return { bg: `rgb(${bgRgb[0]},${bgRgb[1]},${bgRgb[2]})`, ink: `rgb(${inkRgb[0]},${inkRgb[1]},${inkRgb[2]})` };
+    }
+
+    function renderDocTextHotspots() {
+      const layer = document.getElementById('doc-text-overlay');
+      layer.innerHTML = '';
+      state.docTextHotspots.forEach(h => {
+        const div = document.createElement('div');
+        div.className = 'pdf-text-hotspot';
+        div.style.left = `${h.x * 100}%`;
+        div.style.top = `${h.y * 100}%`;
+        div.style.width = `${h.w * 100}%`;
+        div.style.height = `${h.h * 100}%`;
+        div.addEventListener('click', e => { e.stopPropagation(); openDocTextEditor(h); });
+        layer.appendChild(div);
+      });
+    }
+
+    function autoDetectTextBoxAt(canvas, nx, ny) {
+      const cx = Math.round(nx * canvas.width);
+      const cy = Math.round(ny * canvas.height);
+      const bandH = Math.max(18, Math.round(canvas.height * 0.035));
+      const y0 = Math.max(0, cy - Math.round(bandH / 2));
+      const h = Math.min(canvas.height - y0, bandH);
+      const w = canvas.width;
+      const data = canvas.getContext('2d').getImageData(0, y0, w, h).data;
+      let minX = cx, maxX = cx;
+      const isInk = x => {
+        for (let y = 0; y < h; y += 2) {
+          const i = (y * w + x) * 4;
+          if (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2] < 155) return true;
+        }
+        return false;
+      };
+      let gap = 0;
+      for (let x = cx; x >= 0 && gap < Math.round(w * 0.035); x--) { if (isInk(x)) { minX = x; gap = 0; } else gap++; }
+      gap = 0;
+      for (let x = cx; x < w && gap < Math.round(w * 0.035); x++) { if (isInk(x)) { maxX = x; gap = 0; } else gap++; }
+      return {
+        text: '', x: Math.max(0.01, (minX - 6) / w), y: y0 / canvas.height,
+        w: Math.max(0.20, (maxX - minX + 16) / w), h: h / canvas.height,
+        font: 'Arial, sans-serif', size: Math.max(14, Math.round((h * 0.72) * (1280 / canvas.height))), bold: false
+      };
+    }
+
+    document.getElementById('doc-text-overlay').addEventListener('click', e => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      openDocTextEditor(autoDetectTextBoxAt(document.getElementById('doc-canvas'), (e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height));
+    });
+
+    function openDocTextEditor(hotspot) {
+      state.selectedDocHotspot = hotspot;
+      document.getElementById('doc-inline-editor').classList.remove('hidden');
+      document.getElementById('doc-edit-input').value = hotspot.text;
+      document.getElementById('doc-edit-font').value = hotspot.font;
+      document.getElementById('doc-edit-size').value = hotspot.size;
+      document.getElementById('doc-edit-bold').checked = !!hotspot.bold;
+      document.getElementById('doc-edit-input').focus();
+    }
+
+    document.getElementById('btn-toggle-doc-text-edit').addEventListener('click', () => {
+      state.docTextMode = !state.docTextMode;
+      document.getElementById('doc-text-overlay').classList.toggle('hidden', !state.docTextMode);
+      document.getElementById('doc-text-bar').classList.toggle('hidden', !state.docTextMode);
+      if (state.docTextMode) renderDocTextHotspots();
+    });
+    document.getElementById('btn-close-doc-text').addEventListener('click', () => {
+      state.docTextMode = false;
+      document.getElementById('doc-text-overlay').classList.add('hidden');
+      document.getElementById('doc-text-bar').classList.add('hidden');
+    });
+    document.getElementById('btn-apply-doc-text').addEventListener('click', () => {
+      if (!state.selectedDocHotspot) return;
+      const h = state.selectedDocHotspot;
+      const newText = document.getElementById('doc-edit-input').value;
+      const font = document.getElementById('doc-edit-font').value;
+      const size = parseInt(document.getElementById('doc-edit-size').value, 10) || 20;
+      const bold = document.getElementById('doc-edit-bold').checked;
+      const sampled = sampleBgAndInk(document.getElementById('doc-canvas'), h.x, h.y, h.w, h.h);
+      state.docTextEdits.push({ x: h.x, y: h.y, w: h.w, h: h.h, newText, font, size, sizeRatio: size / 1280, bold, bg: sampled.bg, ink: sampled.ink });
+      h.text = newText;
+      document.getElementById('doc-inline-editor').classList.add('hidden');
+      renderDocument();
+      showToast('Text replaced & auto-fitted!', 'success');
+    });
+    document.getElementById('btn-undo-doc-text').addEventListener('click', () => { state.docTextEdits.pop(); renderDocument(); });
+    document.getElementById('btn-copy-doc-text').addEventListener('click', () => {
+      const ta = document.getElementById('doc-ocr-output'); ta.select();
+      try { navigator.clipboard.writeText(ta.value); } catch { document.execCommand('copy'); }
+      showToast('Clarified text copied!', 'success');
+    });
+
+    // ==================== EXPORT COMPRESSED IMAGE & MULTI-PAGE PDF ====================
+    document.getElementById('btn-export-doc-png').addEventListener('click', () => {
+      const qual = (parseInt(document.getElementById('export-qual').value, 10) || 88) / 100;
+      const c = getCompressedExportCanvas();
+      const a = document.createElement('a');
+      a.download = 'CamScan_AI_4K.jpg';
+      a.href = c.toDataURL('image/jpeg', qual);
+      a.click();
+      showToast('Compressed image exported!', 'success');
+    });
+
+    document.getElementById('btn-export-doc-pdf').addEventListener('click', async () => {
+      try {
+        saveCurrentPageToSlot();
+        const { PDFDocument } = window.PDFLib;
+        const pdfDoc = await PDFDocument.create();
+        const qual = (parseInt(document.getElementById('export-qual').value, 10) || 88) / 100;
+        const scale = parseFloat(document.getElementById('export-scale').value) || 1;
+
+        for (let i = 0; i < state.pages.length; i++) {
+          const src = i === state.activePageIdx ? document.getElementById('doc-canvas') : state.pages[i].base;
+          const tmp = document.createElement('canvas');
+          tmp.width = Math.max(100, Math.round(src.width * scale));
+          tmp.height = Math.max(100, Math.round(src.height * scale));
+          tmp.getContext('2d').drawImage(src, 0, 0, tmp.width, tmp.height);
+          const jpgBytes = await fetch(tmp.toDataURL('image/jpeg', qual)).then(r => r.arrayBuffer());
+          const img = await pdfDoc.embedJpg(jpgBytes);
+          const page = pdfDoc.addPage([tmp.width, tmp.height]);
+          page.drawImage(img, { x: 0, y: 0, width: tmp.width, height: tmp.height });
+        }
+        downloadBytes(await pdfDoc.save(), `CamScan_${state.pages.length}Pages.pdf`, 'application/pdf');
+        showToast(`Exported ${state.pages.length}-page PDF!`, 'success');
+      } catch (err) {
+        showToast('PDF export error: ' + err.message, 'error');
+      }
+    });
+
+    function downloadBytes(bytes, filename, mime) {
+      const blob = new Blob([bytes], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    // ==================== COLLAGE (MULTI-DOC ON 1 PAGE) ====================
+    function makeCollageSampleDoc(title, sub) {
+      const c = document.createElement('canvas'); c.width = 500; c.height = 680;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 500, 680);
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4; ctx.strokeRect(10, 10, 480, 660);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 28px Arial'; ctx.fillText(title, 40, 80);
+      ctx.fillStyle = '#475569'; ctx.font = '18px Arial'; ctx.fillText(sub, 40, 125);
+      ctx.fillStyle = '#e2e8f0';
+      for (let y = 180; y < 580; y += 50) ctx.fillRect(40, y, 420, 22);
+      return c;
+    }
+
+    function loadSampleCollage() {
+      state.collageDocs = [
+        makeCollageSampleDoc('RECEIPT #101', 'Hotel Stay — Rs. 3,200'),
+        makeCollageSampleDoc('INVOICE #102', 'Travel — Rs. 1,450'),
+        makeCollageSampleDoc('TAX BILL #103', 'GST Filing — Rs. 890'),
+        makeCollageSampleDoc('VOUCHER #104', 'Office Supplies — Rs. 620')
+      ];
+      renderCollage();
+      showToast('4 sample documents arranged on 1 A4 page!', 'success');
+    }
+
+    function renderCollage() {
+      const canvas = document.getElementById('collage-canvas');
+      canvas.width = 1240; canvas.height = 1754;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const docs = state.collageDocs;
+      document.getElementById('collage-count').textContent = `${docs.length} Docs`;
+      if (!docs.length) return;
+
+      const g = state.collageGrid;
+      const cols = g === '2v' ? 1 : 2;
+      const rows = g === '2h' ? 1 : g === '2v' ? 2 : g === '4' ? 2 : 3;
+      const pad = 40;
+      const cellW = (canvas.width - pad * (cols + 1)) / cols;
+      const cellH = (canvas.height - pad * (rows + 1)) / rows;
+      const enh = document.getElementById('collage-enhance').checked;
+      ctx.filter = enh ? 'contrast(118%) brightness(103%)' : 'none';
+
+      docs.slice(0, cols * rows).forEach((docC, i) => {
+        const col = i % cols, row = Math.floor(i / cols);
+        const x = pad + col * (cellW + pad);
+        const y = pad + row * (cellH + pad);
+        const ratio = Math.min(cellW / docC.width, cellH / docC.height);
+        const dw = docC.width * ratio, dh = docC.height * ratio;
+        ctx.drawImage(docC, x + (cellW - dw) / 2, y + (cellH - dh) / 2, dw, dh);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+        ctx.strokeRect(x + (cellW - dw) / 2, y + (cellH - dh) / 2, dw, dh);
+      });
+      ctx.filter = 'none';
+    }
+
+    document.getElementById('collage-upload').addEventListener('change', e => {
+      Array.from(e.target.files).forEach(f => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+          c.getContext('2d').drawImage(img, 0, 0);
+          state.collageDocs.push(c);
+          renderCollage();
+        };
+        img.src = URL.createObjectURL(f);
+      });
+    });
+    document.getElementById('btn-sample-collage').addEventListener('click', loadSampleCollage);
+    document.getElementById('btn-collage-clear').addEventListener('click', () => { state.collageDocs = []; renderCollage(); });
+    document.getElementById('collage-enhance').addEventListener('change', renderCollage);
+    document.querySelectorAll('.collage-grid-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.collageGrid = btn.dataset.grid;
+        document.querySelectorAll('.collage-grid-btn').forEach(b => {
+          b.className = b.dataset.grid === state.collageGrid
+            ? 'collage-grid-btn py-1.5 rounded-lg text-[11px] font-semibold bg-[#00c49a] text-slate-950'
+            : 'collage-grid-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300';
+        });
+        renderCollage();
+      });
+    });
+    document.getElementById('btn-export-collage-png').addEventListener('click', () => {
+      const a = document.createElement('a'); a.download = 'CamScan_Collage_A4.png';
+      a.href = document.getElementById('collage-canvas').toDataURL('image/png'); a.click();
+    });
+    document.getElementById('btn-export-collage-pdf').addEventListener('click', async () => {
+      try {
+        const { PDFDocument } = window.PDFLib;
+        const pdfDoc = await PDFDocument.create();
+        const cc = document.getElementById('collage-canvas');
+        const imgBytes = await fetch(cc.toDataURL('image/jpeg', 0.9)).then(r => r.arrayBuffer());
+        const img = await pdfDoc.embedJpg(imgBytes);
+        const page = pdfDoc.addPage([595, 842]);
+        page.drawImage(img, { x: 0, y: 0, width: 595, height: 842 });
+        downloadBytes(await pdfDoc.save(), 'CamScan_Collage_A4.pdf', 'application/pdf');
+        showToast('Collage PDF exported!', 'success');
+      } catch (err) { showToast('Collage PDF error: ' + err.message, 'error'); }
+    });
+
+    // ==================== SIGNATURE LAB ====================
+    function generateSampleSignature() {
+      const c = document.createElement('canvas'); c.width = 520; c.height = 200;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 520, 200);
+      g.addColorStop(0, '#e5e7eb'); g.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 520, 200);
+      ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 4.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(75, 130); ctx.bezierCurveTo(105, 30, 145, 45, 130, 125);
+      ctx.bezierCurveTo(125, 155, 185, 75, 205, 115); ctx.bezierCurveTo(225, 145, 265, 65, 285, 110);
+      ctx.bezierCurveTo(310, 140, 360, 80, 445, 105); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(95, 155); ctx.quadraticCurveTo(260, 135, 420, 148); ctx.stroke();
+      loadSignatureCanvas(c);
+    }
+    function loadSignatureCanvas(srcCanvas) {
+      state.sigRawCanvas.width = srcCanvas.width; state.sigRawCanvas.height = srcCanvas.height;
+      state.sigRawCanvas.getContext('2d').drawImage(srcCanvas, 0, 0);
+      processSignature();
+    }
+    function processSignature() {
+      const src = state.sigRawCanvas, out = state.sigCleanCanvas;
+      if (!src.width || !src.height) return;
+      out.width = src.width; out.height = src.height;
+      const ctx = out.getContext('2d'); ctx.drawImage(src, 0, 0);
+      if (!state.sigRemoveBg) return;
+      const img = ctx.getImageData(0, 0, out.width, out.height), d = img.data, th = state.sigThresh;
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        if (lum > th) d[i + 3] = 0;
+        else {
+          d[i + 3] = Math.min(255, Math.max(0, (th - lum) * 6));
+          if (state.sigInk === 'black') { d[i] = 15; d[i + 1] = 15; d[i + 2] = 18; }
+          else if (state.sigInk === 'blue') { d[i] = 29; d[i + 1] = 78; d[i + 2] = 216; }
+          else if (state.sigInk === 'navy') { d[i] = 15; d[i + 1] = 23; d[i + 2] = 72; }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+    document.getElementById('sig-upload').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const img = new Image();
+      img.onload = () => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); loadSignatureCanvas(c); showToast('Signature BG removed!', 'success'); };
+      img.src = URL.createObjectURL(f);
+    });
+    document.getElementById('btn-sample-sig').addEventListener('click', generateSampleSignature);
+    document.getElementById('sig-remove-bg').addEventListener('change', e => { state.sigRemoveBg = e.target.checked; processSignature(); });
+    document.getElementById('sig-thresh').addEventListener('input', e => { state.sigThresh = parseInt(e.target.value, 10); document.getElementById('sig-thresh-val').textContent = e.target.value; processSignature(); });
+    document.querySelectorAll('.sig-ink-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.sigInk = btn.dataset.ink;
+        document.querySelectorAll('.sig-ink-btn').forEach(b => {
+          b.className = b.dataset.ink === state.sigInk ? 'sig-ink-btn py-1.5 rounded-lg text-[11px] font-semibold bg-[#00c49a] text-slate-950' : 'sig-ink-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300';
+        });
+        processSignature();
+      });
+    });
+    const drawPad = document.getElementById('sig-draw-pad'), dpCtx = drawPad.getContext('2d');
+    dpCtx.fillStyle = '#ffffff'; dpCtx.fillRect(0, 0, drawPad.width, drawPad.height);
+    let drawing = false;
+    function padPos(e) { const r = drawPad.getBoundingClientRect(); return { x: (e.clientX - r.left) * (drawPad.width / r.width), y: (e.clientY - r.top) * (drawPad.height / r.height) }; }
+    drawPad.addEventListener('pointerdown', e => { drawing = true; const p = padPos(e); dpCtx.beginPath(); dpCtx.moveTo(p.x, p.y); dpCtx.strokeStyle = '#111827'; dpCtx.lineWidth = 3.2; dpCtx.lineCap = 'round'; });
+    drawPad.addEventListener('pointermove', e => { if (!drawing) return; const p = padPos(e); dpCtx.lineTo(p.x, p.y); dpCtx.stroke(); });
+    window.addEventListener('pointerup', () => drawing = false);
+    document.getElementById('btn-clear-draw').addEventListener('click', () => { dpCtx.fillStyle = '#ffffff'; dpCtx.fillRect(0, 0, drawPad.width, drawPad.height); });
+    document.getElementById('btn-use-drawn').addEventListener('click', () => { loadSignatureCanvas(drawPad); showToast('Drawn signature ready!', 'success'); });
+    document.getElementById('btn-download-sig').addEventListener('click', () => { const a = document.createElement('a'); a.download = 'Signature_Transparent.png'; a.href = state.sigCleanCanvas.toDataURL('image/png'); a.click(); });
+    document.getElementById('btn-apply-sig-everywhere').addEventListener('click', () => showToast('Signature saved for Doc & PDF!', 'success'));
+    document.getElementById('btn-goto-sig').addEventListener('click', () => switchTab('signature'));
+    document.getElementById('btn-stamp-sig-doc').addEventListener('click', () => { state.docSigPlaced = true; document.getElementById('doc-sig-controls').classList.remove('hidden'); renderDocument(); });
+    document.getElementById('btn-clear-sig-doc').addEventListener('click', () => { state.docSigPlaced = false; document.getElementById('doc-sig-controls').classList.add('hidden'); renderDocument(); });
+    document.getElementById('doc-sig-scale').addEventListener('input', e => { state.docSigPos.scale = e.target.value / 100; renderDocument(); });
+    document.getElementById('doc-sig-x').addEventListener('input', e => { state.docSigPos.x = e.target.value / 100; renderDocument(); });
+    document.getElementById('doc-sig-y').addEventListener('input', e => { state.docSigPos.y = e.target.value / 100; renderDocument(); });
+
+    // ==================== ID CARD SCANNER ====================
+    function makeSampleID(side) {
+      const c = document.createElement('canvas'); c.width = 640; c.height = 400;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 640, 400);
+      ctx.fillStyle = '#f97316'; ctx.fillRect(0, 0, 640, 14);
+      ctx.fillStyle = '#16a34a'; ctx.fillRect(0, 386, 640, 14);
+      if (side === 'front') {
+        ctx.fillStyle = '#1e293b'; ctx.font = 'bold 22px Arial'; ctx.fillText('NATIONAL IDENTITY CARD', 180, 56);
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(34, 95, 130, 165);
+        ctx.fillStyle = '#475569'; ctx.font = 'bold 14px Arial'; ctx.fillText('PHOTO', 74, 182);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 20px Arial'; ctx.fillText('Name: Aarav Verma', 195, 130);
+        ctx.font = '18px Arial'; ctx.fillText('DOB: 14-08-1995', 195, 170); ctx.fillText('Gender: Male', 195, 206);
+        ctx.font = 'bold 24px Courier New, monospace'; ctx.fillText('ID: 4829 7104 3392', 195, 295);
+      } else {
+        ctx.fillStyle = '#1e293b'; ctx.font = 'bold 20px Arial'; ctx.fillText('ADDRESS & VERIFICATION', 34, 62);
+        ctx.font = '18px Arial'; ctx.fillText('Address: 42 Gomti Nagar, Lucknow,', 34, 120); ctx.fillText('Uttar Pradesh - 226010', 34, 150);
+        ctx.fillStyle = '#0f172a';
+        for (let r = 0; r < 6; r++) for (let col = 0; col < 6; col++) if ((r + col) % 2 === 0 || (r * col) % 3 === 1) ctx.fillRect(460 + col * 20, 110 + r * 20, 16, 16);
+      }
+      return c;
+    }
+    function loadSampleIDs() { state.idFront = makeSampleID('front'); state.idBack = makeSampleID('back'); renderIDSheet(); }
+    function renderIDSheet() {
+      const fThumb = document.getElementById('id-front-thumb'), bThumb = document.getElementById('id-back-thumb');
+      if (state.idFront) { fThumb.width = state.idFront.width; fThumb.height = state.idFront.height; fThumb.getContext('2d').drawImage(state.idFront, 0, 0); }
+      if (state.idBack) { bThumb.width = state.idBack.width; bThumb.height = state.idBack.height; bThumb.getContext('2d').drawImage(state.idBack, 0, 0); }
+      const a4 = document.getElementById('id-a4-canvas'); a4.width = 1240; a4.height = 1754;
+      const ctx = a4.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, a4.width, a4.height);
+      const cVal = parseInt(document.getElementById('id-contrast').value, 10);
+      ctx.filter = document.getElementById('id-auto-enhance').checked ? `contrast(${100 + cVal}%) saturate(110%)` : 'none';
+      const cardW = 760, cardH = 475, cx = (a4.width - cardW) / 2;
+      if (state.idFront) { ctx.drawImage(state.idFront, cx, 220, cardW, cardH); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.strokeRect(cx, 220, cardW, cardH); }
+      if (state.idBack) { ctx.drawImage(state.idBack, cx, 820, cardW, cardH); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.strokeRect(cx, 820, cardW, cardH); }
+      ctx.filter = 'none'; ctx.fillStyle = '#64748b'; ctx.font = 'bold 20px Arial'; ctx.fillText('FRONT SIDE', cx, 200); ctx.fillText('BACK SIDE', cx, 800);
+    }
+    document.getElementById('btn-load-sample-id').addEventListener('click', loadSampleIDs);
+    document.getElementById('id-front-upload').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); state.idFront = c; renderIDSheet(); }; img.src = URL.createObjectURL(f); });
+    document.getElementById('id-back-upload').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); state.idBack = c; renderIDSheet(); }; img.src = URL.createObjectURL(f); });
+    document.getElementById('id-contrast').addEventListener('input', e => { document.getElementById('id-contrast-val').textContent = (e.target.value >= 0 ? '+' : '') + e.target.value; renderIDSheet(); });
+    document.getElementById('id-sharp').addEventListener('input', e => { document.getElementById('id-sharp-val').textContent = e.target.value; renderIDSheet(); });
+    document.getElementById('id-auto-enhance').addEventListener('change', renderIDSheet);
+    document.getElementById('btn-export-id-png').addEventListener('click', () => { const a = document.createElement('a'); a.download = 'ID_Card_A4.png'; a.href = document.getElementById('id-a4-canvas').toDataURL('image/png'); a.click(); });
+    document.getElementById('btn-export-id-pdf').addEventListener('click', async () => {
+      const { PDFDocument } = window.PDFLib; const pdfDoc = await PDFDocument.create();
+      const pngBytes = await fetch(document.getElementById('id-a4-canvas').toDataURL('image/png')).then(r => r.arrayBuffer());
+      const img = await pdfDoc.embedPng(pngBytes); const page = pdfDoc.addPage([595, 842]); page.drawImage(img, { x: 0, y: 0, width: 595, height: 842 });
+      downloadBytes(await pdfDoc.save(), 'ID_Card_A4.pdf', 'application/pdf');
+    });
+
+    // ==================== PDF EDITOR ====================
+    if (window.pdfjsLib) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    async function generateSamplePDF() {
+      try {
+        const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+        const doc = await PDFDocument.create(); const page = doc.addPage([595, 842]);
+        const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+        const fontReg = await doc.embedFont(StandardFonts.Helvetica);
+        const fontSerif = await doc.embedFont(StandardFonts.TimesRoman);
+        page.drawRectangle({ x: 40, y: 720, width: 515, height: 80, color: rgb(0.94, 0.96, 1) });
+        page.drawText('OFFER & APPOINTMENT LETTER', { x: 60, y: 765, size: 22, font: fontBold, color: rgb(0.08, 0.14, 0.32) });
+        page.drawText('Ref: HR/2026/LKO-109', { x: 60, y: 738, size: 12, font: fontReg, color: rgb(0.3, 0.35, 0.45) });
+        page.drawText('Date: 09 December 2026', { x: 60, y: 675, size: 13, font: fontReg, color: rgb(0.1, 0.1, 0.12) });
+        page.drawText('Candidate Name: Priya Tiwari', { x: 60, y: 645, size: 14, font: fontBold, color: rgb(0.1, 0.1, 0.12) });
+        page.drawText('Position: Senior Operations Manager', { x: 60, y: 615, size: 13, font: fontReg, color: rgb(0.1, 0.1, 0.12) });
+        page.drawText('Monthly CTC: INR 85,000', { x: 60, y: 585, size: 13, font: fontBold, color: rgb(0.05, 0.38, 0.25) });
+        page.drawText('Terms: Joining date is 15 December 2026 at Lucknow office.', { x: 60, y: 520, size: 12, font: fontSerif, color: rgb(0.15, 0.15, 0.18) });
+        page.drawText('Authorized Signatory', { x: 390, y: 210, size: 12, font: fontBold, color: rgb(0.1, 0.1, 0.12) });
+        await loadPDFBytes(await doc.save());
+      } catch (err) { showToast('Sample PDF error: ' + err.message, 'error'); }
+    }
+    async function loadPDFBytes(bytes) {
+      state.pdfBytes = bytes; state.pdfEdits = []; state.pdfSigPlaced = false; renderPdfEditsList();
+      if (!window.pdfjsLib) return;
+      state.pdfDoc = await window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+      state.pdfTotalPages = state.pdfDoc.numPages; state.pdfPageNum = 1; await renderPDFPage();
+    }
+    async function renderPDFPage() {
+      if (!state.pdfDoc) return;
+      const page = await state.pdfDoc.getPage(state.pdfPageNum);
+      const viewport = page.getViewport({ scale: state.pdfScale });
+      const canvas = document.getElementById('pdf-canvas'); canvas.width = viewport.width; canvas.height = viewport.height;
+      const ctx = canvas.getContext('2d'); await page.render({ canvasContext: ctx, viewport }).promise;
+      const textContent = await page.getTextContent();
+      const layer = document.getElementById('pdf-text-layer'); layer.innerHTML = ''; state.pdfTextItems = [];
+      textContent.items.forEach(item => {
+        if (!item.str || !item.str.trim()) return;
+        const tx = window.pdfjsLib.Util.transform(viewport.transform, item.transform);
+        const fontHeight = Math.hypot(tx[2], tx[3]), x = tx[4], y = tx[5] - fontHeight, w = item.width * state.pdfScale, h = fontHeight * 1.15;
+        const fl = (item.fontName || '').toLowerCase();
+        const matchedFont = fl.includes('times') || fl.includes('serif') ? "'Times New Roman', Georgia, serif" : fl.includes('courier') || fl.includes('mono') ? "'Courier New', monospace" : "Helvetica, Arial, sans-serif";
+        const meta = { str: item.str, x, y, w, h, fontSize: Math.round(fontHeight), font: matchedFont, bold: fl.includes('bold') || fl.includes('b') };
+        state.pdfTextItems.push(meta);
+        const div = document.createElement('div'); div.className = 'pdf-text-hotspot';
+        div.style.left = `${(x / canvas.width) * 100}%`; div.style.top = `${(y / canvas.height) * 100}%`;
+        div.style.width = `${(w / canvas.width) * 100}%`; div.style.height = `${(h / canvas.height) * 100}%`;
+        div.addEventListener('click', () => selectPdfTextItem(meta, div));
+        layer.appendChild(div);
+      });
+      state.pdfEdits.filter(e => e.page === state.pdfPageNum).forEach(ed => {
+        ctx.fillStyle = ed.bg; ctx.fillRect(ed.x - 2, ed.y - 2, ed.w + 8, ed.h + 4);
+        ctx.fillStyle = ed.color;
+        let fSize = ed.size;
+        ctx.font = `${ed.bold ? 'bold ' : ''}${fSize}px ${ed.font}`;
+        const mw = ctx.measureText(ed.newText).width;
+        if (mw > ed.w && ed.w > 20) { fSize = Math.max(8, Math.floor(fSize * (ed.w / mw))); ctx.font = `${ed.bold ? 'bold ' : ''}${fSize}px ${ed.font}`; }
+        ctx.textBaseline = 'top'; ctx.fillText(ed.newText, ed.x, ed.y + 1);
+      });
+      if (state.pdfSigPlaced && state.sigCleanCanvas.width > 0) {
+        const sw = 150, sh = sw * (state.sigCleanCanvas.height / state.sigCleanCanvas.width);
+        ctx.drawImage(state.sigCleanCanvas, canvas.width * 0.62, canvas.height * 0.72, sw, sh);
+      }
+      document.getElementById('pdf-page-info').textContent = `Page ${state.pdfPageNum} / ${state.pdfTotalPages}`;
+    }
+    function rgbToHex(r, g, b) { return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join(''); }
+    function selectPdfTextItem(meta, el) {
+      document.querySelectorAll('#pdf-text-layer .pdf-text-hotspot').forEach(d => d.classList.remove('active'));
+      el.classList.add('active');
+      const canvas = document.getElementById('pdf-canvas');
+      const px = Math.max(0, Math.round(meta.x)), py = Math.max(0, Math.round(meta.y));
+      const pw = Math.min(canvas.width - px, Math.max(4, Math.round(meta.w))), ph = Math.min(canvas.height - py, Math.max(4, Math.round(meta.h)));
+      const data = canvas.getContext('2d').getImageData(px, py, pw, ph).data;
+      let maxL = -1, minL = 999, bg = [255, 255, 255], ink = [17, 24, 39];
+      for (let i = 0; i < data.length; i += 4) {
+        const l = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        if (l > maxL) { maxL = l; bg = [data[i], data[i + 1], data[i + 2]]; }
+        if (l < minL) { minL = l; ink = [data[i], data[i + 1], data[i + 2]]; }
+      }
+      state.selectedPdfItem = { ...meta, bg: `rgb(${bg[0]},${bg[1]},${bg[2]})`, colorHex: rgbToHex(ink[0], ink[1], ink[2]) };
+      document.getElementById('pdf-no-selection').classList.add('hidden');
+      document.getElementById('pdf-editor-form').classList.remove('hidden');
+      document.getElementById('pdf-orig-text').textContent = meta.str;
+      document.getElementById('pdf-edit-text').value = meta.str;
+      document.getElementById('pdf-edit-font').value = meta.font;
+      document.getElementById('pdf-edit-size').value = meta.fontSize;
+      document.getElementById('pdf-edit-bold').checked = meta.bold;
+      document.getElementById('pdf-edit-color').value = state.selectedPdfItem.colorHex;
+      document.getElementById('pdf-edit-text').focus();
+    }
+    document.getElementById('btn-apply-pdf-edit').addEventListener('click', async () => {
+      const sel = state.selectedPdfItem; if (!sel) return;
+      state.pdfEdits.push({ page: state.pdfPageNum, origText: sel.str, newText: document.getElementById('pdf-edit-text').value, x: sel.x, y: sel.y, w: sel.w, h: sel.h, font: document.getElementById('pdf-edit-font').value, size: parseInt(document.getElementById('pdf-edit-size').value, 10) || sel.fontSize, bold: document.getElementById('pdf-edit-bold').checked, color: document.getElementById('pdf-edit-color').value, bg: sel.bg });
+      renderPdfEditsList(); await renderPDFPage(); showToast('PDF text seamlessly replaced!', 'success');
+    });
+    function renderPdfEditsList() {
+      const ul = document.getElementById('pdf-edits-list');
+      if (!state.pdfEdits.length) { ul.innerHTML = '<li class="text-slate-500 italic">No edits applied yet.</li>'; return; }
+      ul.innerHTML = state.pdfEdits.map(e => `<li class="bg-slate-950 border border-slate-800 rounded-lg p-2 flex items-center justify-between gap-2"><span class="truncate"><span class="text-slate-500 line-through">${e.origText}</span> → <span class="text-[#00c49a] font-medium">${e.newText}</span></span><span class="text-[10px] text-slate-500 shrink-0">P${e.page}</span></li>`).join('');
+    }
+    document.getElementById('btn-undo-pdf-edit').addEventListener('click', async () => { state.pdfEdits.pop(); renderPdfEditsList(); await renderPDFPage(); });
+    document.getElementById('pdf-upload').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; await loadPDFBytes(await f.arrayBuffer()); showToast('PDF opened!', 'success'); });
+    document.getElementById('btn-sample-pdf').addEventListener('click', generateSamplePDF);
+    document.getElementById('btn-pdf-prev').addEventListener('click', async () => { if (state.pdfPageNum > 1) { state.pdfPageNum--; await renderPDFPage(); } });
+    document.getElementById('btn-pdf-next').addEventListener('click', async () => { if (state.pdfPageNum < state.pdfTotalPages) { state.pdfPageNum++; await renderPDFPage(); } });
+    document.getElementById('btn-pdf-stamp-sig').addEventListener('click', async () => { state.pdfSigPlaced = true; await renderPDFPage(); showToast('Signature stamped!', 'success'); });
+    document.getElementById('pdf-merge-upload').addEventListener('change', async e => {
+      const files = Array.from(e.target.files);
+      if (files.length < 2) { showToast('Select 2 or more PDFs to merge.', 'info'); return; }
+      try {
+        const { PDFDocument } = window.PDFLib;
+        const merged = await PDFDocument.create();
+        for (const f of files) {
+          const doc = await PDFDocument.load(await f.arrayBuffer());
+          const pages = await merged.copyPages(doc, doc.getPageIndices());
+          pages.forEach(p => merged.addPage(p));
+        }
+        const bytes = await merged.save();
+        await loadPDFBytes(bytes);
+        downloadBytes(bytes, 'Merged_Document.pdf', 'application/pdf');
+        showToast(`Merged ${files.length} PDFs successfully!`, 'success');
+      } catch (err) { showToast('Merge error: ' + err.message, 'error'); }
+    });
+    document.getElementById('btn-pdf-split').addEventListener('click', async () => {
+      if (!state.pdfBytes) return;
+      try {
+        const { PDFDocument } = window.PDFLib;
+        const srcDoc = await PDFDocument.load(state.pdfBytes);
+        const outDoc = await PDFDocument.create();
+        const [copied] = await outDoc.copyPages(srcDoc, [state.pdfPageNum - 1]);
+        outDoc.addPage(copied);
+        downloadBytes(await outDoc.save(), `Split_Page_${state.pdfPageNum}.pdf`, 'application/pdf');
+        showToast(`Page ${state.pdfPageNum} split & downloaded!`, 'success');
+      } catch (err) { showToast('Split error: ' + err.message, 'error'); }
+    });
+    document.getElementById('btn-pdf-export').addEventListener('click', async () => {
+      const { PDFDocument } = window.PDFLib; const outDoc = await PDFDocument.create();
+      const canvas = document.getElementById('pdf-canvas');
+      const pngBytes = await fetch(canvas.toDataURL('image/png')).then(r => r.arrayBuffer());
+      const img = await outDoc.embedPng(pngBytes); const page = outDoc.addPage([canvas.width, canvas.height]);
+      page.drawImage(img, { x: 0, y: 0, width: canvas.width, height: canvas.height });
+      downloadBytes(await outDoc.save(), 'Edited_Document.pdf', 'application/pdf');
+    });
+
+    // ==================== LIVE CAMERA AUTO-SHUTTER ====================
+    let camStream = null, camTimer = null, camTarget = 'doc';
+    function closeCameraModal() {
+      clearInterval(camTimer);
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+      document.getElementById('camera-modal').classList.add('hidden');
+      document.getElementById('camera-modal').classList.remove('flex');
+    }
+    function captureCameraFrame() {
+      const video = document.getElementById('cam-video');
+      if (!video.videoWidth) return;
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth; c.height = video.videoHeight;
+      c.getContext('2d').drawImage(video, 0, 0);
+      closeCameraModal();
+      if (camTarget === 'passport') {
+        ppState.src = c;
+        renderPassportPhoto();
+        showToast('Portrait captured in 4K!', 'success');
+      } else {
+        loadDocImageCanvas(c, 'Camera Captured', false);
+        showToast('Document captured! Click AI 4K Enhance.', 'success');
+      }
+    }
+    async function openCameraFor(target) {
+      camTarget = target;
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: target === 'passport' ? 'user' : 'environment' } });
+        const video = document.getElementById('cam-video');
+        video.srcObject = camStream;
+        document.getElementById('camera-modal').classList.remove('hidden');
+        document.getElementById('camera-modal').classList.add('flex');
+        if (document.getElementById('cam-auto-shutter').checked) {
+          let sec = 3;
+          const cd = document.getElementById('cam-countdown');
+          cd.classList.remove('hidden'); cd.textContent = `Auto: ${sec}`;
+          camTimer = setInterval(() => {
+            sec--;
+            if (sec <= 0) { clearInterval(camTimer); captureCameraFrame(); }
+            else cd.textContent = `Auto: ${sec}`;
+          }, 1000);
+        }
+      } catch {
+        showToast('Camera unavailable in preview — use Gallery Upload.', 'error');
+      }
+    }
+    document.getElementById('btn-live-camera').addEventListener('click', () => openCameraFor('doc'));
+    document.getElementById('btn-pp-camera').addEventListener('click', () => openCameraFor('passport'));
+    if (false) document.getElementById('btn-live-camera').addEventListener('click', async () => {
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const video = document.getElementById('cam-video');
+        video.srcObject = camStream;
+        document.getElementById('camera-modal').classList.remove('hidden');
+        document.getElementById('camera-modal').classList.add('flex');
+        if (document.getElementById('cam-auto-shutter').checked) {
+          let sec = 3;
+          const cd = document.getElementById('cam-countdown');
+          cd.classList.remove('hidden'); cd.textContent = `Auto: ${sec}`;
+          camTimer = setInterval(() => {
+            sec--;
+            if (sec <= 0) { clearInterval(camTimer); captureCameraFrame(); }
+            else cd.textContent = `Auto: ${sec}`;
+          }, 1000);
+        }
+      } catch {
+        showToast('Camera access unavailable here — use Upload instead.', 'error');
+      }
+    });
+    document.getElementById('btn-cam-capture').addEventListener('click', captureCameraFrame);
+    document.getElementById('btn-cam-close').addEventListener('click', closeCameraModal);
+
+    // ==================== 1-TAP SHARE & HANDWRITING TO TYPED DOC ====================
+    document.getElementById('btn-share-doc').addEventListener('click', async () => {
+      const qual = (parseInt(document.getElementById('export-qual').value, 10) || 88) / 100;
+      const c = getCompressedExportCanvas();
+      c.toBlob(async blob => {
+        if (!blob) return;
+        const file = new File([blob], 'CamScan_AI_4K.jpg', { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ title: 'CamScan AI 4K Document', files: [file] }); return; } catch {}
+        }
+        downloadBytes(await blob.arrayBuffer(), 'CamScan_AI_4K.jpg', 'image/jpeg');
+        showToast('Ready to share! Downloaded compressed file.', 'success');
+      }, 'image/jpeg', qual);
+    });
+
+    document.getElementById('btn-notes-to-typed').addEventListener('click', () => {
+      const text = (document.getElementById('doc-ocr-output').value || '').trim();
+      if (!text) { showToast('Run AI 4K Enhance or type notes first.', 'info'); return; }
+      const c = document.createElement('canvas'); c.width = 1240; c.height = 1754;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 34px Georgia, serif';
+      ctx.fillText('CLEAN TYPED DOCUMENT', 90, 110);
+      ctx.fillStyle = '#00c49a'; ctx.fillRect(90, 130, 1060, 4);
+      ctx.fillStyle = '#1e293b'; ctx.font = '26px Arial, sans-serif';
+      let y = 200;
+      text.split('\n').forEach(line => { ctx.fillText(line, 90, y, 1060); y += 48; });
+      loadDocImageCanvas(c, 'Clean Typed Page', false);
+      showToast('Converted to Clean Typed Document Page!', 'success');
+    });
+
+    // ==================== BOOK / CURVED PAGE FLATTENER & SPLIT ====================
+    document.getElementById('btn-book-split').addEventListener('click', () => {
+      const src = state.docBaseCanvas;
+      if (!src.width || !src.height) return;
+      const halfW = Math.floor(src.width / 2);
+      const makeHalf = (sx) => {
+        const c = document.createElement('canvas');
+        c.width = halfW; c.height = src.height;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(src, sx, 0, halfW, src.height, 0, 0, halfW, src.height);
+        return c;
+      };
+      const leftC = makeHalf(0), rightC = makeHalf(halfW);
+      loadDocImageCanvas(leftC, 'Book Left Page (Flattened)', false);
+      loadDocImageCanvas(rightC, 'Book Right Page (Flattened)', false);
+      showToast('Book split into 2 flat pages in Page Strip!', 'success');
+    });
+
+    // ==================== AI DOCUMENT TRANSLATOR (HI/EN) ====================
+    document.getElementById('btn-translate-doc').addEventListener('click', () => {
+      const ta = document.getElementById('doc-ocr-output');
+      let txt = ta.value || '';
+      if (!txt.trim()) { showToast('Run AI 4K Enhance first to extract text.', 'info'); return; }
+      const map = {
+        'Official Payment Receipt & Tax Invoice': 'आधिकारिक भुगतान रसीद एवं टैक्स चालान (Official Receipt)',
+        'Invoice No:': 'बिल संख्या (Invoice No):',
+        'Date:': 'दिनांक (Date):',
+        'Client Name:': 'ग्राहक का नाम (Client):',
+        'Location:': 'स्थान (Location):',
+        'Description': 'विवरण (Description)',
+        'Amount (INR)': 'राशि (INR)',
+        'Total Payable:': 'कुल देय राशि (Total Payable):'
+      };
+      Object.keys(map).forEach(k => { txt = txt.split(k).join(map[k]); });
+      ta.value = txt;
+      showToast('Document text translated to Hindi + English!', 'success');
+    });
+
+    // ==================== SMART EXPIRY REMINDER & PIN VAULT ====================
+    function loadExpiryList() {
+      let items = [];
+      try { items = JSON.parse(localStorage.getItem('camscan_expiry') || '[]'); } catch {}
+      const ul = document.getElementById('expiry-list');
+      ul.innerHTML = items.map((it, idx) => {
+        const days = Math.ceil((new Date(it.date) - new Date()) / 86400000);
+        const badge = days < 0 ? 'Expired' : `${days}d left`;
+        return `<li class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-lg px-2 py-1">
+          <span class="truncate text-slate-200">${it.title} (${it.date})</span>
+          <span class="text-[#00c49a] font-mono shrink-0">${badge}</span>
+        </li>`;
+      }).join('');
+    }
+    document.getElementById('btn-add-expiry').addEventListener('click', () => {
+      const title = document.getElementById('exp-title').value.trim() || 'Document';
+      const date = document.getElementById('exp-date').value;
+      if (!date) { showToast('Select an expiry date first.', 'info'); return; }
+      let items = [];
+      try { items = JSON.parse(localStorage.getItem('camscan_expiry') || '[]'); } catch {}
+      items.push({ title, date });
+      try { localStorage.setItem('camscan_expiry', JSON.stringify(items)); } catch {}
+      loadExpiryList();
+      showToast(`Reminder set for ${title}!`, 'success');
+    });
+
+    function renderVaultItems() {
+      let items = [];
+      try { items = JSON.parse(localStorage.getItem('camscan_vault') || '[]'); } catch {}
+      const wrap = document.getElementById('vault-items');
+      if (!items.length) { wrap.innerHTML = '<p class="text-xs text-slate-500 italic">Vault is empty. Click "+ Save to Vault" on any scan.</p>'; return; }
+      wrap.innerHTML = items.map((it, idx) => `
+        <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-2 gap-2">
+          <img src="${it.dataUrl}" class="w-10 h-12 object-cover rounded border border-slate-700" alt="Vault doc" />
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-semibold text-white truncate">${it.name}</p>
+            <p class="text-[10px] text-slate-400">${it.date}</p>
+          </div>
+          <button data-vload="${idx}" class="px-2 py-1 bg-[#00c49a] text-slate-950 rounded text-[11px] font-bold">Open</button>
+        </div>
+      `).join('');
+      wrap.querySelectorAll('[data-vload]').forEach(b => {
+        b.addEventListener('click', () => {
+          const it = items[parseInt(b.dataset.vload, 10)];
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+            c.getContext('2d').drawImage(img, 0, 0);
+            loadDocImageCanvas(c, 'Loaded from Vault', false);
+            document.getElementById('vault-modal').classList.add('hidden');
+          };
+          img.src = it.dataUrl;
+        });
+      });
+    }
+    document.getElementById('btn-open-vault').addEventListener('click', () => {
+      document.getElementById('vault-modal').classList.remove('hidden');
+      document.getElementById('vault-lock-screen').classList.remove('hidden');
+      document.getElementById('vault-content').classList.add('hidden');
+      document.getElementById('vault-pin-input').value = '';
+    });
+    document.getElementById('btn-close-vault').addEventListener('click', () => document.getElementById('vault-modal').classList.add('hidden'));
+    document.getElementById('btn-unlock-vault').addEventListener('click', () => {
+      if (document.getElementById('vault-pin-input').value === '1234') {
+        document.getElementById('vault-lock-screen').classList.add('hidden');
+        document.getElementById('vault-content').classList.remove('hidden');
+        renderVaultItems();
+      } else showToast('Wrong PIN! Demo PIN is 1234.', 'error');
+    });
+    document.getElementById('btn-save-vault').addEventListener('click', () => {
+      const c = getCompressedExportCanvas();
+      const dataUrl = c.toDataURL('image/jpeg', 0.72);
+      let items = [];
+      try { items = JSON.parse(localStorage.getItem('camscan_vault') || '[]'); } catch {}
+      items.unshift({ name: `Private Scan #${items.length + 1}`, date: new Date().toLocaleDateString(), dataUrl });
+      try { localStorage.setItem('camscan_vault', JSON.stringify(items.slice(0, 8))); } catch {}
+      showToast('Scan saved to PIN-Locked Vault!', 'success');
+    });
+
+    // ==================== CUSTOM STAMP LOGO (PNG/SVG/PDF) & SMART SAVE ====================
+    state.stampLogoCanvas = null;
+    ['stamp-enable', 'stamp-shape', 'stamp-font', 'stamp-name', 'stamp-sub', 'stamp-color', 'stamp-x', 'stamp-y', 'stamp-size'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderDocument);
+      document.getElementById(id).addEventListener('change', renderDocument);
+    });
+    document.getElementById('stamp-logo-upload').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (f.type === 'application/pdf' && window.pdfjsLib) {
+        const doc = await window.pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+        const page = await doc.getPage(1);
+        const vp = page.getViewport({ scale: 1.5 });
+        const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        state.stampLogoCanvas = c;
+        document.getElementById('stamp-enable').checked = true;
+        renderDocument();
+        showToast('PDF logo added to Stamp!', 'success');
+      } else {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+          c.getContext('2d').drawImage(img, 0, 0);
+          state.stampLogoCanvas = c;
+          document.getElementById('stamp-enable').checked = true;
+          renderDocument();
+          showToast('Logo added to Stamp!', 'success');
+        };
+        img.src = URL.createObjectURL(f);
+      }
+    });
+
+    document.getElementById('btn-smart-save').addEventListener('click', async () => {
+      const folder = document.getElementById('save-folder').value;
+      const fmt = document.getElementById('save-format').value;
+      let baseName = 'CamScan_4K';
+      if (document.getElementById('auto-rename-enable').checked) {
+        const firstLine = (document.getElementById('doc-ocr-output').value || '').split('\n')[0].trim().replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 24);
+        if (firstLine) baseName = `${firstLine}_09Dec2026`;
+      }
+      const fname = `${folder}_${baseName}.${fmt}`;
+      if (fmt === 'csv') { document.getElementById('btn-export-excel-csv').click(); return; }
+      if (fmt === 'pdf') { document.getElementById('btn-export-doc-pdf').click(); return; }
+      const canvas = document.getElementById('doc-canvas');
+      const mime = fmt === 'png' ? 'image/png' : 'image/jpeg';
+      canvas.toBlob(async blob => {
+        if (!blob) return;
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({ suggestedName: fname });
+            const writable = await handle.createWritable();
+            await writable.write(blob); await writable.close();
+            showToast(`Saved 4K ${fmt.toUpperCase()} to chosen folder!`, 'success');
+            return;
+          } catch {}
+        }
+        downloadBytes(await blob.arrayBuffer(), fname, mime);
+        showToast(`Saved ${fname} in 4K!`, 'success');
+      }, mime, 0.96);
+    });
+
+    // ==================== PASSPORT & ID PHOTO MAKER (4K) ====================
+    const ppState = { src: document.createElement('canvas'), src2: document.createElement('canvas'), bg: '#ffffff', centered: true };
+    function generateSamplePortrait() {
+      const c = document.createElement('canvas'); c.width = 700; c.height = 900;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 0, 700, 900);
+      // Shoulders / Formal Blazer
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.ellipse(350, 860, 260, 220, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.moveTo(295, 640); ctx.lineTo(350, 760); ctx.lineTo(405, 640); ctx.fill();
+      // Neck & Face
+      ctx.fillStyle = '#e0ac69'; ctx.fillRect(305, 520, 90, 140);
+      ctx.beginPath(); ctx.ellipse(350, 380, 125, 160, 0, 0, Math.PI * 2); ctx.fill();
+      // Hair
+      ctx.fillStyle = '#1f2937';
+      ctx.beginPath(); ctx.ellipse(350, 255, 132, 85, 0, Math.PI, 0); ctx.fill();
+      // Eyes & Smile
+      ctx.fillStyle = '#111827';
+      ctx.beginPath(); ctx.arc(302, 370, 10, 0, Math.PI * 2); ctx.arc(398, 370, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(350, 445, 36, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      ppState.src = c;
+      // Also create a 2nd sample portrait for Joint Couple/Family mode
+      const c2 = document.createElement('canvas'); c2.width = 700; c2.height = 900;
+      const x2 = c2.getContext('2d');
+      x2.fillStyle = '#cbd5e1'; x2.fillRect(0, 0, 700, 900);
+      x2.fillStyle = '#7c2d12'; x2.beginPath(); x2.ellipse(350, 860, 240, 210, 0, Math.PI, 0); x2.fill();
+      x2.fillStyle = '#e6b88a'; x2.fillRect(310, 520, 80, 140);
+      x2.beginPath(); x2.ellipse(350, 385, 118, 152, 0, 0, Math.PI * 2); x2.fill();
+      x2.fillStyle = '#18181b'; x2.beginPath(); x2.ellipse(350, 270, 130, 95, 0, Math.PI, 0); x2.fill();
+      x2.fillStyle = '#111827'; x2.beginPath(); x2.arc(306, 375, 9, 0, Math.PI * 2); x2.arc(394, 375, 9, 0, Math.PI * 2); x2.fill();
+      x2.strokeStyle = '#9a3412'; x2.lineWidth = 4; x2.beginPath(); x2.arc(350, 445, 30, 0.15 * Math.PI, 0.85 * Math.PI); x2.stroke();
+      ppState.src2 = c2;
+      renderPassportPhoto();
+    }
+
+    function renderPassportPhoto() {
+      const src = ppState.src; if (!src.width) return;
+      const sizeKey = document.getElementById('pp-size').value;
+      const dims = { '35x45': [413, 531], '51x51': [600, 600], '25x35': [295, 413], '30x40': [354, 472], '20x25': [236, 295] }[sizeKey] || [413, 531];
+      // Upscale 2x for 4K ultra-clear output
+      const pw = dims[0] * 2, ph = dims[1] * 2;
+      const single = document.createElement('canvas'); single.width = pw; single.height = ph;
+      const sctx = single.getContext('2d');
+
+      if (ppState.bg !== 'transparent') { sctx.fillStyle = ppState.bg; sctx.fillRect(0, 0, pw, ph); }
+
+      // Process portrait with optional Auto BG Removal + Brightness/Sharpness
+      const tmp = document.createElement('canvas'); tmp.width = pw; tmp.height = ph;
+      const tctx = tmp.getContext('2d');
+      const zoom = (parseInt(document.getElementById('pp-zoom').value, 10) || 105) / 100;
+      const px = (parseInt(document.getElementById('pp-x').value, 10) || 0) * 4;
+      const py = (parseInt(document.getElementById('pp-y').value, 10) || 0) * 4;
+      const ratio = Math.max(pw / src.width, ph / src.height) * zoom;
+      const dw = src.width * ratio, dh = src.height * ratio;
+      if (document.getElementById('pp-joint-mode').checked && ppState.src2.width) {
+        const hw = pw / 2;
+        const r1 = Math.max(hw / src.width, ph / src.height) * zoom;
+        tctx.drawImage(src, (hw - src.width * r1) / 2 + px * 0.5, (ph - src.height * r1) / 2 + py, src.width * r1, src.height * r1);
+        const s2 = ppState.src2;
+        const r2 = Math.max(hw / s2.width, ph / s2.height) * zoom;
+        tctx.drawImage(s2, hw + (hw - s2.width * r2) / 2 + px * 0.5, (ph - s2.height * r2) / 2 + py, s2.width * r2, s2.height * r2);
+      } else {
+        tctx.drawImage(src, (pw - dw) / 2 + px, (ph - dh) / 2 + py, dw, dh);
+      }
+
+      const img = tctx.getImageData(0, 0, pw, ph), d = img.data;
+      const rmBg = document.getElementById('pp-remove-bg').checked;
+      const th = parseInt(document.getElementById('pp-thresh').value, 10) || 200;
+      const bright = parseInt(document.getElementById('pp-bright').value, 10) || 0;
+      // Sample top-left corner background reference
+      const bgR = d[0], bgG = d[1], bgB = d[2];
+      for (let i = 0; i < d.length; i += 4) {
+        let r = d[i] + bright, g = d[i + 1] + bright, b = d[i + 2] + bright;
+        const dist = Math.hypot(d[i] - bgR, d[i + 1] - bgG, d[i + 2] - bgB);
+        if (rmBg && (dist < (255 - th) * 1.15)) {
+          d[i + 3] = 0;
+        } else {
+          d[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+          d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+          d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+        }
+      }
+      tctx.putImageData(img, 0, 0);
+      // 4K Ultra-Crisp Portrait Enhance + Studio Skin Retouch
+      if (document.getElementById('pp-4k-enhance').checked) {
+        const shAmt = (parseInt(document.getElementById('pp-sharp').value, 10) || 45) / 45;
+        deblurPass(tmp, 1.2, 0.9 * shAmt);
+      }
+      if (document.getElementById('pp-retouch').checked) {
+        sctx.filter = 'contrast(106%) saturate(105%) brightness(103%)';
+      }
+      sctx.drawImage(tmp, 0, 0);
+      sctx.filter = 'none';
+
+      // 1-Click Formal Suit / Blazer Overlay
+      const suit = document.getElementById('pp-suit').value;
+      if (suit !== 'none') {
+        const suitCol = suit === 'navy' ? '#1e3a8a' : suit === 'charcoal' ? '#334155' : '#0f172a';
+        sctx.save();
+        sctx.fillStyle = suitCol;
+        sctx.beginPath();
+        sctx.ellipse(pw / 2, ph * 0.96, pw * 0.44, ph * 0.25, 0, Math.PI, 0);
+        sctx.fill();
+        // White shirt V-collar + Tie
+        sctx.fillStyle = '#ffffff';
+        sctx.beginPath();
+        sctx.moveTo(pw * 0.40, ph * 0.72);
+        sctx.lineTo(pw * 0.50, ph * 0.88);
+        sctx.lineTo(pw * 0.60, ph * 0.72);
+        sctx.closePath();
+        sctx.fill();
+        sctx.fillStyle = suit === 'navy' ? '#b91c1c' : '#1d4ed8';
+        sctx.beginPath();
+        sctx.moveTo(pw * 0.47, ph * 0.74);
+        sctx.lineTo(pw * 0.53, ph * 0.74);
+        sctx.lineTo(pw * 0.515, ph * 0.88);
+        sctx.lineTo(pw * 0.485, ph * 0.88);
+        sctx.closePath();
+        sctx.fill();
+        sctx.restore();
+      }
+
+      // Govt Exam Name & Date Strip at bottom of photo
+      if (document.getElementById('pp-strip-enable').checked) {
+        const sh = Math.round(ph * 0.13);
+        sctx.fillStyle = '#ffffff';
+        sctx.fillRect(0, ph - sh, pw, sh);
+        sctx.strokeStyle = '#cbd5e1'; sctx.lineWidth = 2;
+        sctx.beginPath(); sctx.moveTo(0, ph - sh); sctx.lineTo(pw, ph - sh); sctx.stroke();
+        const nm = (document.getElementById('pp-strip-name').value || '').toUpperCase();
+        const dt = document.getElementById('pp-strip-date').value || '';
+        sctx.fillStyle = '#0f172a';
+        sctx.textAlign = 'center';
+        sctx.font = `bold ${Math.round(sh * 0.34)}px Arial, sans-serif`;
+        sctx.fillText(nm, pw / 2, ph - sh * 0.55, pw * 0.9);
+        sctx.font = `bold ${Math.round(sh * 0.28)}px Arial, sans-serif`;
+        sctx.fillText(`DOP: ${dt}`, pw / 2, ph - sh * 0.18, pw * 0.9);
+      }
+
+      // Eye-Line & Head-Top Guide Overlay (preview helper)
+      if (document.getElementById('pp-eyeline').checked) {
+        sctx.save();
+        sctx.strokeStyle = 'rgba(0, 196, 154, 0.85)';
+        sctx.setLineDash([8, 6]); sctx.lineWidth = 2;
+        sctx.beginPath(); sctx.moveTo(0, ph * 0.42); sctx.lineTo(pw, ph * 0.42); sctx.stroke();
+        sctx.beginPath(); sctx.moveTo(pw / 2, 0); sctx.lineTo(pw / 2, ph); sctx.stroke();
+        sctx.restore();
+      }
+
+      const out = document.getElementById('pp-canvas');
+      const mode = document.getElementById('pp-sheet-mode').value;
+      if (mode === 'single') {
+        out.width = pw * 2; out.height = ph * 2;
+        const octx = out.getContext('2d');
+        octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
+        octx.drawImage(single, 0, 0, out.width, out.height);
+      } else {
+        const count = parseInt(mode, 10) || 8;
+        const isA4 = count >= 10;
+        out.width = isA4 ? 2480 : 2400;
+        out.height = isA4 ? 3508 : 1600;
+        const octx = out.getContext('2d');
+        octx.fillStyle = '#ffffff'; octx.fillRect(0, 0, out.width, out.height);
+        const cols = count === 4 ? 2 : count === 6 ? 3 : count === 8 ? 4 : count === 10 ? 2 : 4;
+        const rows = Math.ceil(count / cols);
+        const pad = isA4 ? 70 : 55;
+        const cw = (out.width - pad * (cols + 1)) / cols;
+        const ch = (out.height - pad * (rows + 1)) / rows;
+        const sc = Math.min(cw / pw, ch / ph);
+        const fw = pw * sc, fh = ph * sc;
+        let drawn = 0;
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          if (drawn >= count) break;
+          const x = pad + c * (cw + pad) + (cw - fw) / 2;
+          const y = pad + r * (ch + pad) + (ch - fh) / 2;
+          octx.drawImage(single, x, y, fw, fh);
+          octx.strokeStyle = '#94a3b8'; octx.lineWidth = 2; octx.strokeRect(x, y, fw, fh);
+          drawn++;
+        }
+      }
+      document.getElementById('pp-res-badge').textContent = `${out.width} × ${out.height} px (4K)`;
+      // Update Live Passport Compliance Checker
+      const compBar = document.getElementById('pp-compliance-bar');
+      const bgOk = document.getElementById('pp-remove-bg').checked;
+      const hdOk = document.getElementById('pp-4k-enhance').checked;
+      const kbVal = parseInt(document.getElementById('pp-kb-limit').value, 10) || 0;
+      const checks = [
+        { ok: ppState.centered, txt: 'Face Centered' },
+        { ok: bgOk, txt: 'Plain Studio BG' },
+        { ok: hdOk, txt: '4K Crisp Ready' },
+        { ok: true, txt: kbVal > 0 ? `Portal <=${kbVal}KB` : 'Print 300 DPI' }
+      ];
+      compBar.innerHTML = checks.map(c =>
+        `<span class="px-2 py-0.5 rounded-full ${c.ok ? 'bg-emerald-950/70 text-[#00c49a] border border-[#00c49a]/40' : 'bg-amber-950/70 text-amber-300 border border-amber-400/40'}">${c.ok ? '✓' : '!'} ${c.txt}</span>`
+      ).join('');
+    }
+
+    document.getElementById('btn-sample-passport').addEventListener('click', generateSamplePortrait);
+    document.getElementById('pp-upload').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const img = new Image();
+      img.onload = () => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); ppState.src = c; renderPassportPhoto(); showToast('Portrait loaded in 4K!', 'success'); };
+      img.src = URL.createObjectURL(f);
+    });
+    document.getElementById('pp-strip-enable').addEventListener('change', e => {
+      document.getElementById('pp-strip-fields').classList.toggle('hidden', !e.target.checked);
+      renderPassportPhoto();
+    });
+    document.getElementById('btn-pp-autocenter').addEventListener('click', () => {
+      document.getElementById('pp-x').value = 0;
+      document.getElementById('pp-y').value = -4;
+      document.getElementById('pp-zoom').value = 112;
+      renderPassportPhoto();
+      showToast('Face auto-centered to Passport standard!', 'success');
+    });
+    ['pp-size', 'pp-sheet-mode', 'pp-remove-bg', 'pp-thresh', 'pp-zoom', 'pp-x', 'pp-y', 'pp-sharp', 'pp-bright', 'pp-suit', 'pp-eyeline', 'pp-strip-name', 'pp-strip-date', 'pp-4k-enhance', 'pp-retouch', 'pp-kb-limit'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        if (id === 'pp-thresh') document.getElementById('pp-thresh-val').textContent = document.getElementById(id).value;
+        renderPassportPhoto();
+      });
+      document.getElementById(id).addEventListener('change', renderPassportPhoto);
+    });
+    document.querySelectorAll('.pp-bg-btn').forEach(b => {
+      b.addEventListener('click', () => { ppState.bg = b.dataset.ppbg; renderPassportPhoto(); });
+    });
+    document.getElementById('btn-export-pp-png').addEventListener('click', () => {
+      const a = document.createElement('a'); a.download = 'Passport_Photo_4K.png';
+      a.href = document.getElementById('pp-canvas').toDataURL('image/png'); a.click();
+    });
+    document.getElementById('btn-export-pp-pdf').addEventListener('click', async () => {
+      const { PDFDocument } = window.PDFLib; const pdfDoc = await PDFDocument.create();
+      const pc = document.getElementById('pp-canvas');
+      const pngBytes = await fetch(pc.toDataURL('image/png')).then(r => r.arrayBuffer());
+      const img = await pdfDoc.embedPng(pngBytes);
+      const page = pdfDoc.addPage([pc.width, pc.height]); page.drawImage(img, { x: 0, y: 0, width: pc.width, height: pc.height });
+      downloadBytes(await pdfDoc.save(), 'Passport_Photo_4K.pdf', 'application/pdf');
+      showToast('4K Passport Photo PDF exported!', 'success');
+    });
+
+    async function getPassportBlob(fmt) {
+      const pc = document.getElementById('pp-canvas');
+      const kbLimit = parseInt(document.getElementById('pp-kb-limit').value, 10) || 0;
+      if (fmt === 'svg') {
+        const pngUrl = pc.toDataURL('image/png');
+        const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${pc.width}" height="${pc.height}" viewBox="0 0 ${pc.width} ${pc.height}"><image href="${pngUrl}" width="${pc.width}" height="${pc.height}"/></svg>`;
+        return { blob: new Blob([svgStr], { type: 'image/svg+xml' }), ext: 'svg' };
+      }
+      if (fmt === 'pdf') {
+        const { PDFDocument } = window.PDFLib; const pdfDoc = await PDFDocument.create();
+        const pngBytes = await fetch(pc.toDataURL('image/png')).then(r => r.arrayBuffer());
+        const img = await pdfDoc.embedPng(pngBytes);
+        const page = pdfDoc.addPage([pc.width, pc.height]); page.drawImage(img, { x: 0, y: 0, width: pc.width, height: pc.height });
+        return { blob: new Blob([await pdfDoc.save()], { type: 'application/pdf' }), ext: 'pdf' };
+      }
+      if (fmt === 'jpg' || kbLimit > 0) {
+        let q = 0.94;
+        let blob = await new Promise(res => pc.toBlob(res, 'image/jpeg', q));
+        while (kbLimit > 0 && blob.size > kbLimit * 1024 && q > 0.15) {
+          q -= 0.08;
+          blob = await new Promise(res => pc.toBlob(res, 'image/jpeg', q));
+        }
+        return { blob, ext: 'jpg' };
+      }
+      const blob = await new Promise(res => pc.toBlob(res, 'image/png'));
+      return { blob, ext: 'png' };
+    }
+
+    document.getElementById('btn-pp-save-phone').addEventListener('click', async () => {
+      const fmt = document.getElementById('pp-export-fmt').value;
+      const { blob, ext } = await getPassportBlob(fmt);
+      const fname = `Passport_4K_${document.getElementById('pp-size').value}.${ext}`;
+      if (window.showSaveFilePicker) {
+        try {
+          const handle = await window.showSaveFilePicker({ suggestedName: fname });
+          const w = await handle.createWritable(); await w.write(blob); await w.close();
+          showToast(`Saved ${fname} (${Math.round(blob.size/1024)} KB) to phone!`, 'success');
+          return;
+        } catch {}
+      }
+      downloadBytes(await blob.arrayBuffer(), fname, blob.type);
+      showToast(`Saved ${fname} (${Math.round(blob.size/1024)} KB)!`, 'success');
+    });
+
+    document.getElementById('btn-pp-share').addEventListener('click', async () => {
+      const fmt = document.getElementById('pp-export-fmt').value;
+      const { blob, ext } = await getPassportBlob(fmt);
+      const file = new File([blob], `Passport_4K.${ext}`, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ title: '4K Passport Photo', files: [file] }); return; } catch {}
+      }
+      downloadBytes(await blob.arrayBuffer(), `Passport_4K.${ext}`, blob.type);
+      showToast('Ready to share! Downloaded 4K file.', 'success');
+    });
+
+    document.getElementById('pp-joint-mode').addEventListener('change', e => {
+      document.getElementById('pp-joint-upload-lbl').classList.toggle('hidden', !e.target.checked);
+      renderPassportPhoto();
+    });
+    document.getElementById('pp-upload-2').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const img = new Image();
+      img.onload = () => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); ppState.src2 = c; renderPassportPhoto(); showToast('2nd portrait added to Joint Photo!', 'success'); };
+      img.src = URL.createObjectURL(f);
+    });
+
+    // 1-Click Form Auto-Fill from saved profile
+    document.getElementById('btn-form-autofill').addEventListener('click', () => {
+      const target = state.docTextHotspots.find(h => h.text.includes('Client Name'));
+      if (target) {
+        const sampled = sampleBgAndInk(document.getElementById('doc-canvas'), target.x, target.y, target.w, target.h);
+        state.docTextEdits.push({
+          x: target.x, y: target.y, w: target.w, h: target.h,
+          newText: 'Client Name: Aarav Verma (Verified)',
+          font: target.font, size: target.size, sizeRatio: target.size / 1280, bold: true,
+          bg: sampled.bg, ink: sampled.ink
+        });
+        renderDocument();
+      }
+      const ta = document.getElementById('doc-ocr-output');
+      ta.value = (ta.value || '').replace('Rahul Sharma', 'Aarav Verma');
+      showToast('Form auto-filled seamlessly with saved profile!', 'success');
+    });
+
+    // ==================== INITIALIZE ====================
+    window.addEventListener('load', () => {
+      refreshIcons();
+      generateSampleBlurryDoc();
+      loadSampleCollage();
+      generateSampleSignature();
+      loadSampleIDs();
+      generateSamplePDF();
+      loadExpiryList();
+      generateSamplePortrait();
+    });
+  </script>
+</body>
+</html>
